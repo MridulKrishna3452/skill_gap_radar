@@ -149,3 +149,72 @@ its measured precision (Laplace-smoothed), for rules with at least 10 prediction
 file, then run `python -m app.cli reextract` so stored postings use the new values. Because the
 same set is used for calibration and measurement, keep a held-out part of the set (or a second
 file) if you want an unbiased F1 after calibrating.
+
+## `matching_v1.jsonl`: job-matching relevance (Phase 3)
+
+**Status (2026-11-23): reviewed.**
+- The owner (MK) reviewed all 121 postings across 5 resumes (r1–r5). 4 draft grades were
+  changed, all in r1.
+- The reviewed set is `matching_v1.jsonl`. It was validated: every pooled posting is present
+  once, grades are integers 0–3, and reviewer and date are recorded.
+- The draft stays in `matching_v1.draft.pool.jsonl`; borderline calls carry a `notes` entry.
+  Both files are git-ignored.
+- nDCG@10 = 0.446 (see `docs/metrics.md`).
+
+The page marks every grade changed from the draft. Approved
+process (owner, 2026-11-23): Claude drafts the grades blind, without the match scores, and
+the owner reviews them.
+
+1. Upload each resume through `POST /api/v1/resumes`, as the student it belongs to, and wait
+   for `status: parsed`.
+2. Export the pools from `apps/api`:
+
+   ```bash
+   python -m app.cli export-match-pool --out ../../data/eval_sets/matching_v1.pool.jsonl
+   ```
+
+   Each line is one resume with its extracted summary (skills and sections, no text) and
+   its candidate postings: the top 10 by final score, by semantic similarity and by skill
+   overlap, plus 5 random, shuffled and without scores.
+3. Grade them in the page built by
+   `python data/eval_sets/make_match_labeller.py data/eval_sets/matching_v1.pool.jsonl`.
+   Use 3 for a strong fit, 2 reasonable, 1 weak, 0 not relevant. Download the result as
+   `matching_v1.jsonl`.
+4. Measure:
+
+   ```bash
+   python -m app.cli eval-matching --path ../../data/eval_sets/matching_v1.jsonl --k 10
+   ```
+
+Pools, the grading page and the relevance set are git-ignored. Pools hold Adzuna text, and
+the set references private resume ids.
+
+The original results are kept read-only next to the set:
+- `matching_v1.report.json`: before the ranking fixes, 0.446.
+- `matching_v1.after_fixes.report.json`: the standard protocol after the fixes, 0.449,
+  biased by ungraded postings.
+
+## `matching_v2.jsonl`: independent relevance set for the updated ranking (Phase 3)
+
+**Status (2026-11-24): reviewed by owner (MK).**
+- 134 postings for the same 5 resumes (r1–r5): 76 also in v1 and 58 new.
+- Fully blind human grading; all 134 candidate postings graded without scores, ranks, drafts or selection method.
+- System nDCG@10 (45/35/10/10): **0.6215** (r1 0.5647, r2 0.6756, r3 0.5740, r4 0.4300, r5 0.8633).
+- Baselines on the same set: semantic-only **0.6564**, random **0.5423**, skill-overlap **0.4059**.
+- Finding: System outperformed random and skill-only baselines, but trailed semantic-only due to 35% skill-overlap weight pulling coincidental matches up.
+- Report and baselines preserved in `matching_v2.baselines.json`.
+
+## `matching_v3.jsonl`: independent relevance set for Candidate B (Phase 3)
+
+**Status (2026-11-28): reviewed by owner (MK). Final evaluation passed.**
+- Frozen configuration Candidate B: **Score = 0.60 × Semantic + 0.20 × Skills + 0.10 × Seniority + 0.10 × Location**.
+- Pool generated from `export-match-pool` (seed 20261125), prepared by `prepare_match_v3.py`.
+- 136 candidate postings across r1–r5 (109 in prior sets, 27 new). All 136 postings fully graded by MK in `match_labeller_v3.html` with zero pre-existing drafts or ranks shown.
+- **Candidate B nDCG@10: 0.8267** (r1 0.8781, r2 0.8921, r3 0.8507, r4 0.8316, r5 0.6810).
+- Baselines on the exact same dataset:
+  - Semantic-only baseline: **0.6304** (Candidate B is **+0.1963 / +31.1%** ahead)
+  - Random baseline: **0.5482** (Candidate B is **+0.2785 / +50.8%** ahead)
+  - Skill-overlap baseline: **0.5185** (Candidate B is **+0.3082 / +59.4%** ahead)
+- Candidate B outperforms all three baselines on every individual resume query (r1–r5).
+- Report: `data/eval_sets/matching_v3.report.json`; baselines: `data/eval_sets/matching_v3.baselines.json`.
+- Files `matching_v1.*`, `matching_v2.*`, and `matching_v3.*` are preserved.

@@ -66,7 +66,19 @@ def test_db_url() -> Iterator[str]:
     get_settings.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def _no_embedding_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Integration tests never download or run the embedding model: code that reads settings
+    from the environment (tasks, CLI) gets the deterministic stand-in. Per test, so the
+    setting does not leak into unit tests."""
+    monkeypatch.setenv("EMBEDDING_BACKEND", "hashing")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 TABLES = (
+    "posting_embeddings, resumes, "
     "audit_log, refresh_tokens, user_skills, student_profiles, faculty_program_assignments, users, "
     "gap_reports, skill_demand_monthly, unit_skills, course_units, courses, "
     "curriculum_documents, programs, universities, posting_skills, job_postings, companies, "
@@ -122,6 +134,8 @@ def test_settings(test_db_url: str) -> Settings:
         ADZUNA_APP_ID="",
         ADZUNA_APP_KEY=SecretStr(""),
         JWT_SECRET=SecretStr("test-secret-" + "x" * 40),
+        EMBEDDING_BACKEND="hashing",
+        ANTHROPIC_API_KEY=SecretStr(""),
         RATE_LIMIT_LOGIN=GENEROUS,
         RATE_LIMIT_LOGIN_IP=GENEROUS,
         RATE_LIMIT_REGISTER=GENEROUS,

@@ -177,3 +177,178 @@ Made while building Phase 1 (2026-11-18). Each is documented in code next to whe
   lazily, so `app.routes` does not list their routes.
 - **Tests use Redis database 15**, flushed per test, and an https test client, so Secure
   cookies behave as in a browser.
+
+## Phase 3 design choices
+
+- **Owner decisions at the start (2026-11-23).** Five or more real resumes are provided by
+  the owner and kept out of git (`data/resumes/` is ignored). The matching relevance set is
+  drafted by Claude blind and reviewed by the owner, as for the F1 set. There is no Anthropic
+  key yet, so feedback ships with graceful degradation. Embeddings use **fastembed (ONNX)**
+  with the same all-MiniLM-L6-v2 model and 384-d vectors, instead of sentence-transformers.
+  That avoids PyTorch, which would add 1-2 GB to the image. This is the one departure from
+  the roadmap's wording.
+- **Upload hardening in two layers.**
+  - The API process checks only the size (5 MB), the extension and the file signature: a
+    PDF must start with `%PDF-`, a DOCX with the ZIP signature. A renamed executable fails
+    the signature check.
+  - Everything that parses runs in the worker. For DOCX, it first checks the ZIP central
+    directory: at most 500 entries, at most 20 MB uncompressed, the required Word parts
+    present, and no encryption. It then refuses XML with a DOCTYPE or ENTITY, so no entity
+    expansion happens. For PDF, it enforces a 6-page limit and refuses password-protected files.
+  - Parsing has an in-process timeout (90 s), backed by Celery's hard time limit (240 s).
+  - Files are stored privately in the database, keyed by (user, SHA-256), so the same file
+    is one resume.
+- **Pure analysis core.** `services/resume/analysis.analyse()` takes bytes and returns
+  sections, contacts, skills with evidence and ATS checks, with no database or network.
+  Every offset (sections, skill evidence) points into the stored extracted text.
+- **Skills from resumes** reuse the posting extractor section by section. The header (name,
+  contact line), interests and languages sections are not skill evidence. Skills join the
+  user's inventory only when the student confirms them (`POST /resumes/{id}/skills`), stored
+  with source `resume`. Only skills the analysis found can be confirmed this way.
+- **ATS checks** are 8 rules with weights summing to 100:
+  - contact: email 10, phone 10, LinkedIn or GitHub 5;
+  - sections: Education 15, Experience or Projects 15, Skills 15;
+  - content: at least 30 % of 3 or more experience/project bullets contain a number, 20;
+  - length: 250-1000 words on at most 2 pages, 10.
+
+  The score is the weighted share of passed checks. Bullets are marker lines when the
+  section uses markers, otherwise lines of 6 or more words.
+- **Feedback from Claude** (`claude-opus-5-5`, structured JSON output, effort `medium`,
+  server-side refusal fallbacks on) sees only the extracted structure: section names, skill
+  slugs, check results, and the target role with its most demanded skills. It never sees
+  the resume text or contact details, and it never produces a score. Without a key, or on a
+  timeout, API error, refusal or malformed reply, feedback is `unavailable` with a reason,
+  and the rest of the analysis is unaffected.
+- **Matching.** Retrieval takes the 200 nearest postings by cosine distance (pgvector HNSW)
+  among recent, non-synthetic, extracted postings. The original re-ranking formula,
+  `score = 0.45 semantic + 0.35 skill overlap + 0.10 seniority + 0.10 location`, was used
+  for the earlier matching_v1 and matching_v2 evaluations; it is historical and superseded.
+  The active Candidate B formula, selected after controlled tuning on v1 and evaluated
+  independently on matching_v3, is
+  `score = 0.60 semantic + 0.20 skill overlap + 0.10 seniority + 0.10 location`.
+  - Skill overlap weights required skills 1.0, unspecified 0.7, nice-to-have 0.4, and halves
+    implied parents. A posting with no extracted skills gets a neutral 0.5.
+    *Revised 2026-11-23 after the evaluation (owner-approved):* the share is shrunk toward
+    0.5 by a prior worth two required skills, `(matched + 2 × 0.5) / (total + 2)`. Before
+    this, a posting with one extracted skill the student has scored 1.0, as high as one
+    where all ten match. Those thin postings filled the top 10. Now 1/1 gives 0.667 and
+    10/10 gives 0.917. The value is always within [0, 1], and K = 2 was fixed before
+    re-measuring, not tuned on the labels.
+  - Seniority comes from the title and stated experience, against the graduation year.
+    *Revised 2026-11-23 (owner-approved):*
+    - A posting whose level is not stated is unknown and scores a neutral 0.5; it used to
+      be assumed "mid".
+    - The candidate's graduation year comes from the profile, otherwise from the resume's
+      education section. An ongoing degree ("2023 - Present") counts as still studying.
+    - Without a graduation year, internships alone make a student entry level, where any
+      experience section used to make them mid. Full-time roles count by their years
+      (under 2 entry, under 6 mid, else senior).
+    - A role is an internship when "intern/trainee/apprentice" appears on its dates line,
+      on up to two title lines beside it (following the section's layout, stopping at a
+      bullet), or in the section heading. That logic is in `services/resume/experience.py`.
+  - Location is a substring match, or remote when the candidate is open to remote work.
+
+  Every match lists the matched and missing skills (required first) and four plain reasons.
+  All of it is computed from stored data. The API process never loads the model: it compares
+  stored vectors. The resume is embedded from its skills and work sections, never its header.
+- **Tests never run the real model:** `EMBEDDING_BACKEND=hashing` swaps in a deterministic
+  feature-hashing stand-in, which production refuses. The Docker image downloads the model
+  at build time and runs with `HF_HUB_OFFLINE=1`.
+- **Relevance set (nDCG@10).** For each analysed resume, `export-match-pool` pools the top
+  10 by final score, by semantic similarity and by skill overlap, plus 5 random candidates,
+  and shuffles them. Pooling across signals avoids grading only what the system already
+  ranks first. Grades are 0-3. nDCG uses the exponential gain (2^g - 1), and ungraded
+  postings count as 0.
+  - **Pooling bias (found 2026-11-23).** When the ranking changes, it can bring postings
+    nobody graded into the top 10. Those count as 0, which penalises the new ranking. After
+    the two fixes, 24 of the 50 top-10 slots held ungraded postings.
+  - So a changed ranking is compared on the *condensed list*: only graded postings ranked,
+    with the same labels. The headline protocol number is trusted only after the newly
+    surfaced postings are graded.
+  - Neither number is used to tune weights; the labels that measure a change must not also
+    choose it.
+
+### Preparing for Resume Cowork (planned after Phase 3; not built)
+
+Resume Cowork will review a resume against one chosen job, with colour-coded highlights, a
+recommendations panel, accept/reject suggestions and a PDF export. Phase 3 is structured so
+it can reuse the following without duplication:
+
+| Cowork needs | Reuse from Phase 3 |
+|---|---|
+| Text with stable offsets for inline highlights | `resumes.text`, plus `sections` and skill `evidence` offsets into it |
+| Skills in the resume and in the job | `analysis.extract_skills` for the resume; the posting extractor for any job text |
+| Match score, matched and missing skills | `matching.scoring.score(JobProfile, CandidateProfile, semantic)`; a `JobProfile` can be built from a stored posting or from pasted job text |
+| Structured, grounded AI suggestions | the `resume.feedback` pattern: a structure-only prompt, a JSON schema, graceful degradation |
+| Resume quality signals | `ats.run_checks` |
+
+Architectural changes Cowork will need (to agree before building it):
+1. **A `resume_reviews` table** (resume id, job: posting id or pasted text plus its extracted
+   skills, scores, and highlights as `[start, end, colour, reason]` over `resumes.text`).
+   This keeps one review per resume and job without changing `resumes`.
+2. **Line-level classification** (green / yellow / red) over the text spans of each section.
+   The rules are deterministic (relevant skill evidence, quantified bullet, filler). The LLM
+   only writes suggested rewrites, which then need the resume's line text. That means
+   relaxing today's "structure only" rule for that feature, and masking contact spans with
+   `contacts.mask` first. **This is a privacy decision for the owner.**
+3. **Suggestion state** (accepted / rejected per suggestion) stored with the review.
+4. **PDF export** of the edited text needs a PDF writer. PyMuPDF can write PDFs, so no new
+   dependency is needed, but layout fidelity to the original file is limited.
+5. **A text-embedding call for a pasted job description**, run in the worker. The API
+   process never loads the model.
+
+### OCR for image-based PDFs (Phase 3, owner-approved 2026-11-23)
+
+- **Why:** all five real resumes the owner provided are single images inside PDFs (scans or
+  image exports, no text layer). Without OCR none could be analysed.
+- **Engine:** `rapidocr` 3.10 (Apache-2.0) on the onnxruntime already used for embeddings,
+  with headless OpenCV. Its PP-OCRv6 detection and recognition models and the orientation
+  model ship inside the package (about 30 MB), so it runs offline. This was verified with a
+  dead proxy locally and with `docker run --network none`. Tests run the real models.
+- **Detection, per page:** a page whose text layer has fewer than 30 non-space characters
+  *and* holds an image is an image page. Only those pages are OCR'd. Text-layer pages and
+  DOCX go through exactly the same code as before OCR; a test compares the new text assembly
+  with a copy of the old one. The document's `method` is `text`, `ocr` or `mixed`.
+- **Rendering:** the page is rendered at up to 300 DPI with the longer side capped at
+  2,000 px. RapidOCR shrinks larger images anyway, and the cap bounds memory and time
+  (about 3-5 s per page on the development machine). The cap uses an exact zoom factor:
+  a first version with a 72 DPI floor broke it on huge pages, and a test caught that.
+- **Reading order:** boxes are grouped into rows (vertical-centre overlap) and joined left
+  to right.
+  - A section heading that shares its row with content ("SKILLS  Python, …", "Experience
+    Jun 2025 - Aug 2025") stays a separate line. Found on the real resumes: without this
+    rule, whole sections were missed.
+  - Two-column pages are detected by a vertical gutter with substantial text on both sides
+    (right-aligned dates do not count), and are read column by column.
+- **Offsets and boxes:** OCR lines go into the same plain text the analysis uses, so
+  sections, skill evidence and checks are unchanged. Each OCR line is stored in `ocr_spans`
+  with `[start, end)` offsets into `resumes.text`, its page, its bounding box in PDF points,
+  and its confidence. That lets a later per-job review (Resume Cowork) draw highlights on
+  the page image.
+- **Flags:** `resumes.extraction` records the method, the OCR'd pages, the
+  character-weighted confidence, the line counts and the median text height in the scan's
+  own pixels. Claude's feedback request includes `text_source`, so it does not comment on
+  spelling that may be a misreading.
+- **Quality gate.** OCR output is refused, and nothing is analysed or stored, when any of
+  these holds:
+  1. fewer than **200** characters are recognised;
+  2. the character-weighted mean confidence is below **0.80**;
+  3. more than **30 %** of lines are low-confidence. A line is low-confidence when its
+     recognition score is **below 0.70**; this threshold is fixed in
+     `services/resume/ocr.py` and was set before any real resume was measured;
+  4. (added during testing) the median OCR line height in the scan's own pixels is below
+     **12 px**.
+
+  Rule 4 exists because a 40 DPI synthetic scan produced visibly wrong text ("Warkad vith
+  daunudet") with confidence 0.81, which passed rules 1-3. Confidence alone cannot detect
+  text that is too small to read. The rule only makes the gate stricter. The approved
+  thresholds 1-3 are unchanged.
+- **Failures never leave partial data:** the analysis raises before producing anything. If
+  a later step fails (feedback, embedding), the resume is marked `failed` and every analysis
+  column is cleared, including results from an earlier successful run, before the error is
+  re-raised.
+- **Fixes found on the real resumes (all generic):**
+  - a phone number run into the email with no space ("+91-9876543210name@…");
+  - headings OCR'd without spaces ("TECHNICALSKILLS");
+  - missing heading variants ("LEADERSHIP & ACHIEVEMENTS", "ACHIEVEMENTS & CERTIFICATIONS");
+  - in Docker, a model cache unreadable by the non-root user.

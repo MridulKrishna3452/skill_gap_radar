@@ -13,6 +13,10 @@ export-eval-sample   write a random sample of stored postings for hand labelling
 eval-extraction      precision / recall / F1 on a labelled set (optionally calibrate)
 import-esco          link curated skills to ESCO concepts from the ESCO skills CSV
 create-user          create an account (e.g. the first admin); password from a prompt or stdin
+embed-postings       compute embeddings for new or changed postings (matching)
+analyse-resume       analyse a local resume file; prints an anonymised summary
+export-match-pool    write postings to grade for the matching relevance set
+eval-matching        matching nDCG@k on a graded relevance set (optionally gated)
 """
 
 import argparse
@@ -28,6 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.core.logging import configure_logging
 from app.workers.db import run_with_db
 
@@ -308,6 +313,185 @@ async def cmd_create_user(factory: Factory, args: argparse.Namespace) -> None:
     _print({"id": str(user.id), "email": user.email, "role": user.role})
 
 
+async def cmd_embed_postings(factory: Factory, args: argparse.Namespace) -> None:
+    from app.services.matching.embeddings import get_embedder
+    from app.services.matching.service import embed_pending_postings
+
+    embedder = get_embedder(get_settings())
+    done = await embed_pending_postings(factory, embedder, limit=args.limit)
+    _print({"embedded": done, "model": embedder.model_name})
+
+
+def cmd_analyse_resume(args: argparse.Namespace) -> None:
+    """Analyse a local resume file and print an anonymised summary: no resume text and no
+    contact values, only what was found."""
+    from app.services.extraction.extractor import SkillExtractor
+    from app.services.extraction.taxonomy import specs_from_seed
+    from app.services.resume.analysis import analyse
+    from app.services.resume.text import OcrSettings
+    from app.services.resume.validation import check_upload
+
+    settings = get_settings()
+    path = Path(args.path)
+    data = path.read_bytes()
+    try:
+        checked = check_upload(data, path.name, settings.RESUME_MAX_BYTES)
+        analysis = analyse(
+            data,
+            checked.kind,
+            SkillExtractor(specs_from_seed()),
+            max_pages=settings.RESUME_MAX_PAGES,
+            max_unzipped=settings.RESUME_MAX_UNZIPPED_BYTES,
+            ocr_settings=OcrSettings.from_settings(settings),
+        )
+    except AppError as exc:  # the same refusal the worker would record
+        _print({"file": path.name, "status": "failed", "reason": exc.message})
+        sys.exit(1)
+    _print(
+        {
+            "kind": checked.kind,
+            "extraction": analysis.source.extraction(),
+            "pages": analysis.pages,
+            "words": len(analysis.text.split()),
+            "sections": [s.name for s in analysis.sections],
+            "contact_found": analysis.contact_flags(),
+            "skills": analysis.direct_skill_slugs,
+            "implied_skills": [s.slug for s in analysis.skills if s.implied],
+            "ats_score": analysis.ats_score,
+            "checks": {c.id: c.passed for c in analysis.checks},
+        }
+    )
+
+
+async def cmd_export_match_pool(factory: Factory, args: argparse.Namespace) -> None:
+    """For each analysed resume, write the postings to grade for the matching relevance set.
+
+    The pool is the union of the top 10 by final score, by text similarity and by skill
+    overlap, plus 5 random candidates, shuffled so the grader cannot see the ranking. Lines
+    hold posting text (Adzuna content), so the output belongs in a git-ignored file."""
+    import random
+    import uuid as uuid_mod
+
+    from app.models import JobPosting, Resume, User
+    from app.services.matching.service import job_profiles, rank_for_resume
+
+    settings = get_settings()
+    rng = random.Random(args.seed)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    written = 0
+    async with factory() as session:
+        conds = [Resume.status == "parsed"]
+        if args.resume_id:
+            conds.append(Resume.id.in_([uuid_mod.UUID(r) for r in args.resume_id]))
+        resumes = (await session.scalars(select(Resume).where(*conds))).all()
+        with out.open("w", encoding="utf-8") as fh:
+            for n, resume in enumerate(resumes, start=1):
+                user = await session.get(User, resume.user_id)
+                if user is None:
+                    continue
+                scored, _ = await rank_for_resume(session, user, resume, settings)
+                if not scored:
+                    continue
+                by = {
+                    "final": [m.job_id for m in scored],
+                    "semantic": [
+                        m.job_id for m in sorted(scored, key=lambda m: -m.components["semantic"])
+                    ],
+                    "skills": [
+                        m.job_id for m in sorted(scored, key=lambda m: -m.components["skills"])
+                    ],
+                }
+                pool = {pid for ids in by.values() for pid in ids[:10] if pid is not None}
+                rest = [m.job_id for m in scored if m.job_id not in pool and m.job_id is not None]
+                pool |= set(rng.sample(rest, min(5, len(rest))))
+                ids = sorted(pool)
+                rng.shuffle(ids)
+                profiles = await job_profiles(session, ids)
+                postings = {
+                    p.id: p
+                    for p in (
+                        await session.scalars(select(JobPosting).where(JobPosting.id.in_(ids)))
+                    ).all()
+                }
+                fh.write(
+                    json.dumps(
+                        {
+                            "query_id": f"r{n}",
+                            "resume_id": str(resume.id),
+                            "resume": {
+                                "skills": [
+                                    s["slug"] for s in (resume.skills or []) if not s["implied"]
+                                ],
+                                "sections": [s["name"] for s in (resume.sections or [])],
+                            },
+                            "candidates": [
+                                {
+                                    "posting_id": pid,
+                                    "title": postings[pid].title,
+                                    "location": postings[pid].location,
+                                    "skills": [s.slug for s in profiles[pid].skills],
+                                    "description": postings[pid].description,
+                                }
+                                for pid in ids
+                            ],
+                            "grades": {},
+                            "labelled_by": None,
+                            "labelled_at": None,
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                written += 1
+    _print({"queries": written, "path": str(out), "next": "grade each candidate 0-3"})
+
+
+async def cmd_eval_matching(factory: Factory, args: argparse.Namespace) -> None:
+    import uuid as uuid_mod
+
+    from app.models import Resume, User
+    from app.services.matching.evaluation import load_relevance_set, ndcg_at_k
+    from app.services.matching.service import rank_for_resume
+
+    settings = get_settings()
+    queries = load_relevance_set(Path(args.path))
+    per_query: list[dict[str, Any]] = []
+    async with factory() as session:
+        for q in queries:
+            resume = await session.get(Resume, uuid_mod.UUID(q.resume_id))
+            user = await session.get(User, resume.user_id) if resume else None
+            if resume is None or user is None:
+                per_query.append({"query_id": q.query_id, "skipped": "resume not found"})
+                continue
+            scored, _ = await rank_for_resume(session, user, resume, settings)
+            ranked = [m.job_id for m in scored if m.job_id is not None]
+            per_query.append(
+                {
+                    "query_id": q.query_id,
+                    "ndcg": round(ndcg_at_k(ranked, q.grades, args.k), 4),
+                    "graded": len(q.grades),
+                    "relevant": sum(1 for g in q.grades.values() if g > 0),
+                }
+            )
+    scores = [p["ndcg"] for p in per_query if "ndcg" in p]
+    mean = round(sum(scores) / len(scores), 4) if scores else 0.0
+    result = {
+        "relevance_set": Path(args.path).name,
+        "k": args.k,
+        "queries": len(queries),
+        "evaluated": len(scores),
+        "skipped": len(queries) - len(scores),
+        f"ndcg@{args.k}": mean,
+        "per_query": per_query,
+    }
+    if args.report:
+        Path(args.report).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    _print(result)
+    if mean < args.min_ndcg:
+        sys.exit(f"Matching nDCG@{args.k} {mean:.4f} is below the gate of {args.min_ndcg}")
+
+
 ASYNC_COMMANDS: dict[str, Callable[[Factory, argparse.Namespace], Awaitable[None]]] = {
     "seed": cmd_seed,
     "ingest-adzuna": cmd_ingest_adzuna,
@@ -321,6 +505,9 @@ ASYNC_COMMANDS: dict[str, Callable[[Factory, argparse.Namespace], Awaitable[None
     "export-eval-sample": cmd_export_sample,
     "import-esco": cmd_import_esco,
     "create-user": cmd_create_user,
+    "embed-postings": cmd_embed_postings,
+    "export-match-pool": cmd_export_match_pool,
+    "eval-matching": cmd_eval_matching,
 }
 
 
@@ -380,6 +567,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--role", choices=["student", "faculty", "admin"], default="admin")
     p.add_argument("--password-stdin", action="store_true", help="read the password from stdin")
 
+    p = sub.add_parser("embed-postings")
+    p.add_argument("--limit", type=int, help="embed at most this many postings")
+
+    p = sub.add_parser("analyse-resume")
+    p.add_argument("--path", required=True)
+
+    p = sub.add_parser("export-match-pool")
+    p.add_argument("--out", required=True)
+    p.add_argument("--resume-id", action="append", help="limit to these resumes (repeatable)")
+    p.add_argument("--seed", type=int, default=20261123)
+
+    p = sub.add_parser("eval-matching")
+    p.add_argument("--path", required=True)
+    p.add_argument("--k", type=int, default=10)
+    p.add_argument("--report", help="also write the result JSON here")
+    p.add_argument("--min-ndcg", type=float, default=0.0, help="fail if nDCG is below this")
+
     p = sub.add_parser("eval-extraction")
     p.add_argument("--path", required=True)
     p.add_argument("--calibrate", action="store_true")
@@ -398,6 +602,9 @@ def main(argv: list[str] | None = None) -> None:
     configure_logging(get_settings().LOG_LEVEL, json_output=False)
     if args.command == "eval-extraction":
         cmd_eval(args)
+        return
+    if args.command == "analyse-resume":
+        cmd_analyse_resume(args)
         return
     command = ASYNC_COMMANDS[args.command]
     run_with_db(lambda factory: command(factory, args))

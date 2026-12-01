@@ -10,10 +10,19 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import Pagination, current_user, expensive_rate_limit, get_db, pagination
+from app.api.deps import (
+    Pagination,
+    current_user,
+    expensive_rate_limit,
+    get_db,
+    pagination,
+    require_student,
+)
+from app.api.v1.resume_schemas import SingleMatchOut
 from app.api.v1.schemas import JobDetail, JobFacets, JobSummary, Page
 from app.core.errors import NotFoundError
-from app.models import Company, JobPosting, JobSource, PostingSkill, Role, Skill
+from app.models import Company, JobPosting, JobSource, PostingSkill, Role, Skill, User
+from app.services.matching.service import match_one
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -316,3 +325,17 @@ async def get_job(job_id: int, session: AsyncSession = Depends(get_db)) -> dict[
         raise NotFoundError(f"Job {job_id} not found")
     skills, roles = await _lookups(session, [posting])
     return _summary(posting, skills, roles, detail=True)
+
+
+@router.get(
+    "/{job_id}/match",
+    response_model=SingleMatchOut,
+    summary="How well this posting fits your latest analysed resume, explained",
+    responses={404: {"description": "No such posting"}, 409: {"description": "No analysed resume"}},
+)
+async def job_match(
+    job_id: int,
+    user: User = Depends(require_student),
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    return await match_one(session, user, job_id)

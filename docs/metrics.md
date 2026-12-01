@@ -127,7 +127,54 @@ predate 8 skills added the same day.
 | CLI commands | 13 (adds `create-user`) | `app/cli.py` |
 | F1 gate re-run (local) | 0.9252 ≥ 0.89, passed (extraction unchanged) | `eval-extraction --min-f1 0.89`, 2026-11-21 15:21 UTC |
 
-## Phases 3–7
+## Phase 3: Resume intelligence and job matching (🟡 in progress; 5 of 6 criteria met)
+
+| Metric | Value | Source / date |
+|---|---|---|
+| Postings embedded | **2,151** (all), 384-d all-MiniLM-L6-v2 via fastembed/ONNX, in **47 s** inside the worker container, offline | `embed-postings`, 2026-11-23 |
+| Vector index | pgvector HNSW (cosine, m=16, ef_construction=64) | migration `0004` |
+| Matching | 200 candidates retrieved by similarity, re-ranked by 4 explainable components (Candidate B: semantic 0.60, skills 0.20, seniority 0.10, location 0.10) | `docs/decisions.md` |
+| Postings with country-level location | 704 of 2,151 (33 %), now scored neutral instead of as a mismatch (bug found and fixed in live testing) | DB, 2026-11-23 |
+| ATS checks | 8 deterministic rules, weights summing to 100 | `services/resume/ats.py` |
+| Upload defences | 6 rejected in the API (size, empty, extension, renamed executable, two signature mismatches) and 6 in the worker (zip bomb, DTD, non-Word ZIP, page limit, password, unreadable) | `test_resume.py`, `test_resumes.py` |
+| Feedback failure modes handled | 5 (not configured, timeout, API error, refusal, malformed reply) | `test_resume.py` |
+| API size | 57 operations on 44 paths (7 new) | API `/api/v1/openapi.json`, 2026-11-23 |
+| Automated tests | **339** (288 unit, 51 integration); 83 new in Phase 3 (33 resume unit, 18 matching unit, 22 OCR unit, 10 integration) | tests, 2026-11-23 |
+| Application code | 10,550 lines of Python in 86 modules; 3,930 lines of tests | code, 2026-11-23 |
+| CLI commands | 17 (adds `embed-postings`, `analyse-resume`, `export-match-pool`, `eval-matching`) | `app/cli.py` |
+| Docker image | 1.23 GB, embedding model included (PyTorch avoided by using ONNX) | `docker image ls`, 2026-11-23 |
+| Real resumes analysed | **5 of 5** parsed (all image-only PDFs, read by OCR), same results locally and through the Docker API + worker | 2026-11-23 |
+| OCR confidence on real resumes | **0.978-0.990** (character-weighted); at most 1 low-confidence line per resume (threshold 0.70) | ROADMAP Phase 3 |
+| ATS scores on real resumes | 55, 75, 75, 75, 95 | ROADMAP Phase 3 |
+| Skills extracted from real resumes | 14-35 per resume (106 in total, direct mentions only) | ROADMAP Phase 3 |
+| OCR speed | 3.5-5.4 s per page locally; 4-24 s per resume end to end in the worker | 2026-11-23 |
+| OCR quality gate | 4 rules (≥ 200 characters, confidence ≥ 0.80, ≤ 30 % of lines below 0.70, text ≥ 12 px tall in the scan) | `services/resume/text.py` |
+| OCR offline in Docker | verified with `docker run --network none` | 2026-11-23 |
+| Section detection on real resumes after OCR fixes | resume 2: Education, Skills, Achievements now found (ATS 65 → 95); resume 4: Skills found (50 → 75); resume 5: 60 → 75 | 2026-11-23 |
+| Matching nDCG@10, before the ranking fixes (reviewed labels) | **0.446** mean over 5 resumes: r1 0.399, r2 0.328, r3 0.500, r4 0.474, r5 0.530. All its top-10 postings were graded, so this equals its condensed-list value | `eval-matching --k 10`, 2026-11-23 (original run, kept) |
+| Matching nDCG@10 after the fixes, condensed list (only graded postings ranked; the fair comparison) | **0.687** mean: r1 0.826 (+0.427), r2 0.628 (+0.300), r3 0.735 (+0.236), r4 0.662 (+0.188), r5 0.583 (+0.053). Above semantic-only (0.627) and random (0.501). Diagnostic on the same labels, not an acceptance result | diagnostic run, 2026-11-23 |
+| Matching nDCG@10 after the fixes, standard protocol (ungraded = 0) | 0.449 mean: r1 0.775, r2 0.194, r3 0.313, r4 0.611, r5 0.349. Biased low: 24 of 50 top-10 slots hold postings never graded (r1 2, r2 6, r3 7, r4 3, r5 6) | `eval-matching --k 10`, 2026-11-23 |
+| Semantic-only vs system after fixes, condensed, per resume | the system is ahead on r1, r3, r4 and r5, behind on r2 (0.628 vs 0.761) | diagnostic run, 2026-11-23 |
+| Candidate level for the 5 resumes | before: mid for all 5; after: entry for all 5 (4 with internships only, 1 with a 0.2-year role; all 5 still studying per their education sections) | `candidate_profile`, 2026-11-23 |
+| Skill-overlap component after the fix | top-10 means 0.64-0.78 (was ≈ 1.0 for every resume) | diagnostic run, 2026-11-23 |
+| Independent relevance pool `matching_v2` (prepared, not graded) | 134 postings for 5 resumes (r1 24, r2 27, r3 28, r4 27, r5 28); 58 new, 76 also in v1; every scored top 10 fully covered; no score yet | `prepare_match_v2.py`, 2026-11-23 |
+| Automated tests after the ranking fixes | **359** (307 unit, 52 integration); 20 new (13 career-stage unit, 6 scoring unit, 1 integration regression) | tests, 2026-11-23 |
+| Matching relevance set (v1) | 5 resumes, 121 graded postings; Claude's blind draft, reviewed by the owner (MK), 4 of 121 grades changed (3.3 %) | `data/eval_sets/matching_v1.jsonl` (git-ignored) |
+| nDCG@10 baseline (v1): semantic similarity only | **0.627** (same candidates and labels; diagnostic, not tuned) | diagnostic run, 2026-11-23 |
+| nDCG@10 baseline (v1): random order of the graded pool | **0.501** (expected value, 2,000 shuffles) | diagnostic run, 2026-11-23 |
+| nDCG@10 baseline (v1): skill overlap only | 0.430 | diagnostic run, 2026-11-23 |
+| Top-10 ranking diagnostics (v1) | skill-overlap component ≈ 1.0 for all top-10 postings of every resume; r2: 9 of its top 10 list one skill, 6 of the 10 graded 0. 97 of 121 graded postings are inferred mid level; 4 of the 6 entry-level postings are graded 3 | diagnostic run, 2026-11-23 |
+| Independent relevance set `matching_v2` | 134 postings for 5 resumes (r1 24, r2 27, r3 28, r4 27, r5 28); 58 new, 76 in v1; fully blind human grading by the owner (MK) on 2026-11-24 | `data/eval_sets/matching_v2.jsonl`, 2026-11-24 |
+| Matching nDCG@10 on `matching_v2` (system 45/35/10/10) | **0.6215** mean: r1 0.5647, r2 0.6756, r3 0.5740, r4 0.4300, r5 0.8633. Beats random (0.5423) and skills (0.4059); trails semantic (0.6564) | `eval-matching`, 2026-11-27 |
+| Baselines on `matching_v2` | semantic-only **0.6564**, random **0.5482**, skill-overlap **0.4059** | baseline run, 2026-11-27 |
+| Controlled weight tuning (Candidate B, tuned on v1 only) | semantic 0.60, skills 0.20, seniority 0.10, location 0.10. v1 condensed nDCG: 0.7318 (vs 0.6868 current, 0.6271 semantic) | experiment report, 2026-11-27 |
+| Independent relevance set `matching_v3` | **136 postings** for 5 resumes (r1 24, r2 28, r3 26, r4 28, r5 30); 109 in prior sets, 27 new; fully blind human grading by the owner (MK) on 2026-11-28 | `data/eval_sets/matching_v3.jsonl`, 2026-11-29 |
+| **Matching nDCG@10 on `matching_v3` (Candidate B)** | **0.8267** mean: r1 0.8781, r2 0.8921, r3 0.8507, r4 0.8316, r5 0.6810. Decisively beats all baselines across all 5 resumes | `eval-matching`, 2026-11-29 |
+| Baselines on `matching_v3` | semantic-only **0.6304**, random **0.5482**, skill-overlap **0.5185** | baseline run, 2026-11-29 |
+| Candidate B vs baselines on `matching_v3` | +0.1963 (+31.1 %) over semantic-only, +0.2785 (+50.8 %) over random, +0.3082 (+59.4 %) over skills-only | 2026-11-29 |
+| Automated tests with Candidate B weights | **359** (308 unit, 51 integration); all pass with `RUN_INTEGRATION=1` | tests, 2026-11-29 |
+
+## Phases 4–7
 
 Not started. Each phase adds its own section here when it starts, and its metrics are recorded as
 they are verified.

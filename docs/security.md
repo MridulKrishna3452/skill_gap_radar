@@ -111,12 +111,48 @@ neither. "Program manager" means an admin, or faculty assigned to that program.
 | Public (per-IP limit) | `GET` jobs, jobs/{id}, jobs/facets, skills, skills/{slug}, skills/demand, roles, trends, recommendations, universities, programs, programs/{id}, programs/{id}/curriculum; `POST` auth/register, auth/login; health (no limit) |
 | Refresh cookie | `POST` auth/refresh, auth/logout |
 | Any signed-in user | `GET` /me, `DELETE` /me, `POST` auth/logout-all, auth/password; `GET` gap, gap/by-role, gap/reports/{id}, jobs/export (also per-user limit) |
-| Student | /me/profile (`GET`, `PUT`, `PATCH`), /me/skills (`GET`, `POST`, `PATCH`, `DELETE`) |
+| Student | /me/profile (`GET`, `PUT`, `PATCH`), /me/skills (`GET`, `POST`, `PATCH`, `DELETE`); /resumes (`POST`, `GET`), /resumes/{id} (`GET`, `DELETE`), /resumes/{id}/skills; `GET` /me/job-matches, /jobs/{id}/match (Phase 3) |
 | Program manager | `POST` programs/{id}/curriculum; `GET` programs/{id}/curriculum/documents, curriculum/documents/{id} |
 | Admin | /admin/*; `POST` universities, programs; sources; ingestion runs |
 
 An unknown curriculum document id returns 403 to non-admins, the same as a forbidden one,
 so ids cannot be probed.
+
+## Resume uploads (Phase 3)
+
+- **API process (no parsing):** the API checks the size (≤ 5 MB, read with a cap), the
+  extension (`.pdf` or `.docx`) and the file signature (`%PDF-` or the ZIP signature). A
+  renamed file fails the signature check. Uploads count against the per-user expensive rate
+  limit, and a student may keep at most 10 resumes.
+- **Worker (all parsing):**
+  - DOCX archives are checked from the ZIP central directory before anything is
+    decompressed: at most 500 entries, at most 20 MB uncompressed, the required Word parts
+    present, no encryption. That blocks zip bombs.
+  - XML with a DOCTYPE or ENTITY declaration is refused, so no entity expansion happens.
+  - PDFs are limited to 6 pages, and password-protected ones are refused.
+  - **OCR** (image-based PDF pages) runs only in the worker, offline: RapidOCR's ONNX
+    models ship inside the package, and the Docker image runs with no model downloads.
+    This was verified with `docker run --network none`.
+  - Pages are rendered with the longer side capped at 2,000 px, which bounds memory
+    whatever page size the PDF declares (`test_render_caps_the_longer_side`).
+  - OCR output that is too short, too uncertain or too low-resolution is refused, so no
+    skills or scores are produced from unreliable text.
+  - A failed resume never keeps any analysis data.
+  - Parsing runs with a 90 s timeout inside the task and a 240 s hard Celery limit. A
+    failure marks the resume `failed` with a plain reason. Uploading the same file again
+    retries it.
+  - `test_upload_analyse_and_read` disables every parser while the upload request runs, to
+    prove the API process never parses.
+- **Privacy:**
+  - A resume is visible only to its owner. Another user's resume id returns 404, so ids
+    cannot be probed. Faculty and admins get 403: there is no admin view of resumes.
+  - The file and its extracted text are deferred columns, deleted with the resume or the
+    account.
+  - The API returns which kinds of contact details were found, never their values outside
+    the text itself.
+  - Embeddings are computed from skills and work sections, never the header.
+  - Claude receives only the extracted structure: no text and no contact details
+    (`test_feedback_prompt_never_contains_resume_text_or_contacts`).
 
 ## Personal data and account deletion
 
@@ -125,7 +161,7 @@ role, location preference, remote preference, display name) and a self-declared 
 There is no phone number, date of birth or gender.
 
 `DELETE /me` (password required) removes the user. Through `ON DELETE CASCADE` it also removes
-their refresh tokens, profile, skills and faculty assignments. Audit entries the user made stay,
+their refresh tokens, profile, skills, faculty assignments and resumes (files, text and analysis). Audit entries the user made stay,
 with `actor_user_id` set to null, and a `user.delete` entry records the deletion without the
 email. `test_account_deletion_removes_personal_data` checks every table for rows referencing the
 user, and the whole audit log for the email.

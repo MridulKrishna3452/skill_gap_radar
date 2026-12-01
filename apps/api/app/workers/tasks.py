@@ -1,6 +1,7 @@
 """Celery tasks. Each is idempotent: re-running it after a crash gives the same end state."""
 
 import logging
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -15,6 +16,10 @@ from app.services.extraction.service import extract_pending, mark_stale
 from app.services.ingestion.adzuna import AdzunaConnector
 from app.services.ingestion.base import IngestionConfigError
 from app.services.ingestion.runner import execute_run
+from app.services.matching.embeddings import get_embedder
+from app.services.matching.service import embed_pending_postings
+from app.services.resume import feedback
+from app.services.resume.service import process_resume
 from app.workers.celery_app import celery_app
 from app.workers.db import run_with_db
 
@@ -31,6 +36,16 @@ async def _refresh(factory: async_sessionmaker[AsyncSession]) -> int:
         rows = await refresh_monthly_demand(session)
         await session.commit()
     return rows
+
+
+async def _embed(factory: async_sessionmaker[AsyncSession]) -> int | None:
+    """Embed new or changed postings. A failure (e.g. the model files cannot be loaded) is
+    logged and does not fail the caller: analytics do not depend on embeddings."""
+    try:
+        return await embed_pending_postings(factory, get_embedder(get_settings()))
+    except Exception:
+        logger.exception("Embedding postings failed; matching will use older vectors")
+        return None
 
 
 async def ingest_and_process(
@@ -50,8 +65,10 @@ async def ingest_and_process(
     counts = await execute_run(factory, run_id, connector)
     extracted = await extract_pending(factory)
     demand_rows = await _refresh(factory)
+    embedded = await _embed(factory)
     return {
         "run_id": run_id,
+        "embedded": embedded,
         "inserted": counts.inserted,
         "duplicates": counts.duplicates,
         "errors": counts.errors,
@@ -98,5 +115,28 @@ def curriculum_parse_document(document_id: int) -> dict[str, Any]:
     async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
         doc = await parse_document(factory, document_id, get_settings())
         return {"document_id": doc.id, "status": doc.status, "units": doc.units_parsed}
+
+    return run_with_db(body)
+
+
+@celery_app.task(name="matching.embed_postings")
+def matching_embed_postings() -> dict[str, int | None]:
+    return {"embedded": run_with_db(_embed)}
+
+
+# Parsing untrusted files: a hard time limit kills the worker child if a parser hangs, on top
+# of the in-process timeout in process_resume.
+@celery_app.task(name="resume.process", soft_time_limit=180, time_limit=240)
+def resume_process(resume_id: str) -> dict[str, Any]:
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
+        settings = get_settings()
+        resume = await process_resume(
+            factory,
+            uuid.UUID(resume_id),
+            settings,
+            get_embedder(settings),
+            feedback.make_client(settings),
+        )
+        return {"resume_id": str(resume.id), "status": resume.status}
 
     return run_with_db(body)

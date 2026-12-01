@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 USER_ROLES = ("student", "faculty", "admin")
-SKILL_SOURCES = ("self_declared",)
+SKILL_SOURCES = ("self_declared", "resume")
 
 
 class User(Base):
@@ -126,7 +126,7 @@ class UserSkill(Base):
     skill_id: Mapped[int] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"))
     # 1 beginner, 2 elementary, 3 intermediate, 4 advanced, 5 expert.
     proficiency: Mapped[int] = mapped_column(SmallInteger)
-    # Where the skill came from. Phase 3 adds "resume".
+    # Where the skill came from: self_declared, or resume (confirmed from an uploaded resume).
     source: Mapped[str] = mapped_column(String(20), server_default="self_declared")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -136,7 +136,7 @@ class UserSkill(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "skill_id"),
         CheckConstraint("proficiency BETWEEN 1 AND 5", name="proficiency"),
-        CheckConstraint("source IN ('self_declared')", name="source"),
+        CheckConstraint("source IN ('self_declared', 'resume')", name="source"),
     )
 
 

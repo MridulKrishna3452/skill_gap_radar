@@ -2,10 +2,16 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_user, get_app_settings, get_db, require_student
+from app.api.deps import (
+    current_user,
+    expensive_rate_limit,
+    get_app_settings,
+    get_db,
+    require_student,
+)
 from app.api.v1.account_schemas import (
     AccountDeleteIn,
     MeOut,
@@ -16,12 +22,14 @@ from app.api.v1.account_schemas import (
     UserSkillUpdate,
 )
 from app.api.v1.auth import clear_refresh_cookie
+from app.api.v1.resume_schemas import MatchesOut
 from app.core.config import Settings
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.models import User
 from app.services import profiles
 from app.services.auth import service
 from app.services.auth.passwords import verify_password
+from app.services.matching.service import matches_for_user
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -143,3 +151,22 @@ async def remove_skill(
 ) -> Response:
     await profiles.remove_skill(session, user, slug)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/job-matches",
+    response_model=MatchesOut,
+    summary="Real job postings ranked for your latest analysed resume, each explained",
+    description="Retrieves the most similar recent postings by embedding, then re-ranks them by "
+    "weighted skill overlap, seniority and location fit. Every match lists the skills you "
+    "have and the ones you are missing, computed from stored data.",
+    dependencies=[Depends(expensive_rate_limit)],
+    responses={409: {"description": "No analysed resume yet"}},
+)
+async def job_matches(
+    limit: int = Query(20, ge=1, le=50),
+    user: User = Depends(require_student),
+    session: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, Any]:
+    return await matches_for_user(session, user, settings, limit)
