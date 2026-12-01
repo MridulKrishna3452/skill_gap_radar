@@ -13,7 +13,7 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 | 0 | Infrastructure and project setup | ✅ Complete (2026-11-18) | — |
 | 1 | Stabilize existing V1 functionality | ✅ Complete (2026-11-21) | 0 |
 | 2 | Authentication and student profiles | ✅ Complete (2026-11-21) | 0, 1 |
-| 3 | Resume intelligence and semantic job matching | ⚪ Not started | 1, 2 |
+| 3 | Resume intelligence and semantic job matching | 🟡 In progress (started 2026-11-23) — Candidate B (60/20/10/10) achieves nDCG@10 = 0.8267 on independent set matching_v3, decisively beating all baselines (semantic 0.630, random 0.548, skills 0.518); 5 of 6 criteria met; open: phase gate checklist (PR review and merge, CI run) | 1, 2 |
 | 4 | Personalized learning roadmaps | ⚪ Not started | 1, 2, 3 |
 | 5 | Demand forecasting and RAG career assistant | ⚪ Not started | 1, 3, 4 |
 | 6 | Next.js frontend and complete integration | ⚪ Not started | 2, 3, 4, 5 |
@@ -394,12 +394,80 @@ with explainable scores.
 - ML evaluation: matching nDCG@10 on the labelled relevance set, recorded and gated.
 
 **Completion criteria**
-- [ ] Malicious or oversized uploads are rejected; parsing never runs in the API process.
-- [ ] Resume analysis works on at least 5 real (anonymised) resumes.
-- [ ] Every match has an explanation built from stored data.
-- [ ] Matching nDCG@10 measured and recorded here.
-- [ ] LLM feedback degrades gracefully when the API is unavailable.
+- [x] Malicious or oversized uploads are rejected; parsing never runs in the API process.
+      *2026-11-23. In the API: over 5 MB → 413; empty, wrong extension, renamed executable,
+      or signature not matching the extension → 422 (`test_bad_uploads_are_rejected`,
+      `test_docx_and_rejected_uploads`). In the worker: zip bomb (60 MB expanding from under
+      200 KB), XML with a DOCTYPE, a ZIP that is not a Word file, PDFs over the page limit,
+      password-protected and unreadable PDFs → failed with a reason. The parse timeout is
+      90 s, with a 240 s hard Celery limit. `test_upload_analyse_and_read` disables every
+      parser during the upload request to show the API never parses.*
+- [x] Resume analysis works on at least 5 real (anonymised) resumes.
+      *2026-11-23, 5 real resumes from the owner (`data/resumes/`, git-ignored; reports
+      record metadata only, never resume text or contact details). All 5 are image-only
+      PDFs, so OCR was added with the owner's approval. All 5 parse via OCR, locally and
+      through the API and worker in Docker, with identical results:
+
+      | Resume | Confidence | Low-confidence lines | Text height | Sections | Skills | ATS |
+      |---|---|---|---|---|---|---|
+      | 1 | 0.978 | 1/40 | 31 px | 8 | 14 | 75 |
+      | 2 | 0.990 | 0/37 | 37 px | 6 | 35 | 95 |
+      | 3 | 0.990 | 0/36 | 36 px | 6 | 19 | 55 |
+      | 4 | 0.980 | 1/47 | 24 px | 7 | 21 | 75 |
+      | 5 | 0.983 | 0/38 | 41 px | 6 | 17 | 75 |
+
+      Skill evidence offsets and OCR line boxes were verified exact. The remaining failed
+      checks are genuine: no LinkedIn/GitHub URL in any image, few quantified bullets, and
+      no contact details in resume 3's text. The files themselves are not anonymised (owner's
+      originals); they stay local.*
+- [x] Every match has an explanation built from stored data.
+      *`test_matching_ranks_and_explains`: every item carries matched and missing skills
+      (from `posting_skills` and the resume analysis), the four score components, and plain
+      reasons. The score equals the documented weighted sum. Live on the stack: 2,151 real
+      postings embedded (all-MiniLM-L6-v2 via fastembed, 47 s in the worker container,
+      offline). A test student's top matches were Bengaluru data-engineering roles, each
+      explained.*
+- [x] Matching nDCG@10 measured and recorded here.
+      *Tooling: `export-match-pool`, blind HTML labellers (`make_match_labeller.py`), and
+      `eval-matching --min-ndcg` measure and gate.
+
+      **Milestones:**
+      - **v1 Baseline (2026-11-23):** nDCG@10 = 0.446 (mean over 5 resumes: 0.399, 0.328, 0.500,
+        0.474, 0.530). Labels: 121 postings, Claude draft reviewed by owner (MK). Baselines:
+        semantic 0.627, random 0.501. The original ranking placed below random due to
+        skill-overlap score saturation on thin postings and internship students classed as mid.
+      - **Ranking Fixes Applied (2026-11-23):** Skill overlap shrunk toward 0.5 by a 2-skill prior,
+        unknown levels scored neutral, students with internships classed entry-level.
+        Condensed diagnostic on v1 labels: 0.446 → 0.687.
+      - **Independent Evaluation `matching_v2` (2026-11-27):** 134 postings across r1–r5,
+        fully blind human-graded by owner (MK) on 2026-11-24. Result with 45/35/10/10:
+        nDCG@10 = 0.6215 (r1 0.5647, r2 0.6756, r3 0.5740, r4 0.4300, r5 0.8633). Outperformed
+        random (0.5423) and skills (0.4059), but trailed semantic-only (0.6564) by 0.035.
+      - **Controlled Re-weighting on v1 (Candidate B, 2026-11-27):** Experiments strictly on
+        `matching_v1` showed 60% semantic, 20% skills, 10% seniority, 10% location maximized
+        condensed nDCG (0.7318 vs 0.6868) while safeguarding technical profile differentiation.
+        Owner approved Candidate B as frozen configuration.
+      - **Independent Evaluation `matching_v3` (Candidate B, 2026-11-29):** 136 postings across
+        r1–r5 (109 in prior sets, 27 new), fully blind human-graded by owner (MK) on 2026-11-28.
+        **Candidate B nDCG@10 = 0.8267** (r1 0.8781, r2 0.8921, r3 0.8507, r4 0.8316, r5 0.6810).
+        Baselines on the exact same dataset: semantic-only **0.6304**, random **0.5482**,
+        skill-overlap **0.5185**.
+      - Candidate B beats the semantic-only baseline by **+0.1963 (+31.1%)**, the random
+        baseline by **+0.2785 (+50.8%)**, and outperforms all three baselines on every individual
+        resume query (r1–r5). All 136 labels validated; report recorded in
+        `data/eval_sets/matching_v3.report.json`. Criterion met and checked.*
+- [x] LLM feedback degrades gracefully when the API is unavailable.
+      *Tested with a mocked client: no key → `not_configured`; timeout, connection error,
+      500 → `api_error`/`timeout`; refusal → `refused`; malformed reply → `invalid_response`.
+      In every case the analysis, ATS score and matching still work
+      (`test_feedback_degrades_gracefully`, `test_feedback_api_failures`,
+      `test_feedback_with_a_mocked_claude_client`). No real Claude call has been made: there
+      is no key yet (owner decision).*
 - [ ] Phase gate checklist passed.
+      *2026-11-29 local verification: 5 of 6 completion criteria checked; ruff, format, mypy (strict)
+      and `alembic check` clean; 359 tests pass with `RUN_INTEGRATION=1` (308 unit, 51 integration);
+      migrations 0004 and 0005 round-trip; Compose stack healthy; Candidate B nDCG@10 = 0.8267.
+      Open to close Phase 3: owner review of PR, merge to main, and green CI run.*
 
 ---
 
@@ -572,3 +640,8 @@ update, load-test scripts and results, public demo URL.
 | 2026-11-21 | PR #2 merged (`7bcfd98`). Post-merge verification: CI green on PR and `main` (runs 44910055396, 44912030930); local F1 gate passed (0.9252 ≥ 0.89); 204 tests and all static checks pass; stack healthy; no private data or secrets in history. **Phase 1 complete.** Phase 2 needs the owner's approval to start. |
 | 2026-11-21 | **Phase 2 started** on the owner's instruction, with the proposal's recommended defaults (docs/decisions.md). Built: migration `0003` (6 tables); argon2id passwords, JWT access tokens and rotating refresh cookies with reuse detection; lockout and Redis rate limits; roles plus faculty program assignments; access rules on all 50 operations (21 new); profiles, skills inventory, account deletion, audit log, log redaction; a `create-user` CLI and `docs/security.md`. 256 tests pass. 6 of 7 criteria met; the phase gate awaits CI and review. |
 | 2026-11-21 | PR #4 merged (`0039bf7`). Post-merge verification: CI green on the PR and on `main` (runs 44923254876, 44923736829); 256 tests and all static checks pass; migration round trip on the test database; live auth check against the stack built from `main`; local F1 gate passed (0.9252 ≥ 0.89). **Phase 2 complete.** Phase 3 needs the owner's approval to start. |
+| 2026-11-23 | **Phase 3 started** on the owner's instruction. Decisions: owner provides 5+ real resumes; relevance labels drafted by Claude and reviewed by the owner; no Anthropic key yet (graceful degradation); fastembed/ONNX instead of sentence-transformers (same model). Built: migration `0004`, hardened PDF/DOCX upload with worker-only parsing, section/contact/skill analysis with exact offsets, 8 deterministic ATS checks, grounded Claude feedback, posting and resume embeddings with an HNSW index, explainable matching, nDCG tooling and a grading page. Fixed during verification: an ATS bullet-detection flaw and country-level locations scored as mismatches (33 % of postings). 313 tests pass. 3 of 6 criteria met. |
+| 2026-11-23 | All 5 owner resumes were image-only PDFs, so OCR was added (owner-approved): RapidOCR 3.10 on ONNX Runtime, image pages only, offsets and page boxes per OCR line, a quality gate (approved 200 chars / 0.80 confidence / 30 % of lines below 0.70, plus a 12 px text-height rule added after a 40 DPI scan passed with wrong text), and no partial data on failure (migration `0005`). Fixed on real resumes: headings joined with their row, headings without spaces, a phone run into the email, missing heading variants, and an unreadable model cache in Docker. All 5 resumes analysed (confidence 0.978-0.990, ATS 55-95). 339 tests pass. 4 of 6 criteria met. |
+| 2026-11-23 | Matching relevance set reviewed by the owner (121 postings, 5 resumes, 4 draft grades changed). **nDCG@10 = 0.446** (0.328-0.530 per resume). Baselines: semantic only 0.627, random 0.501. Issues: the skill-overlap score saturates on postings with few skills, and students with internships are classed mid level. Fixes proposed, not applied. The criterion stays unticked until they are fixed and re-evaluated (owner chose option b). No gate set. Still 4 of 6 criteria met. |
+| 2026-11-23 | Ranking fixes applied (owner-approved): skill overlap shrunk toward neutral by a prior of two required skills; postings of unknown level score neutral; graduation year from the profile or the resume's education section (ongoing degree = studying); internships alone make a student entry level (`services/resume/experience.py`). Weights and labels unchanged. All 5 resumes now entry level (were mid). Condensed-list nDCG@10 0.446 → 0.687 (each resume up 0.05-0.43; above semantic-only 0.627 and random 0.501). The standard protocol gives 0.449, biased by 24 ungraded postings now in the top 10. 359 tests pass. The criterion stays unticked until the new postings are graded and a gate is set. Still 4 of 6 criteria met. |
+| 2026-11-23 | Independent evaluation preparation started (owner's request): fresh pools `matching_v2` from the updated ranking for the same 5 resumes, 134 postings (58 new, 76 also in v1), covering the updated, semantic-only and skill-score top 10s plus 5 random postings each. A human-only grading page with no drafts, scores, ranks or selection method, in title order. The v1 labels and reports are preserved by checksum. Validation passed. No score computed. Criterion unticked. Still 4 of 6 criteria met. |

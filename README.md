@@ -79,6 +79,24 @@ Then sign in with `POST /api/v1/auth/login` and send the returned `access_token`
 Faculty accounts are created by an admin (`POST /api/v1/admin/users`) and assigned to programs.
 Roles, tokens, rate limits and the full access table: [`docs/security.md`](docs/security.md).
 
+## Resumes and matching (Phase 3)
+
+Students upload a resume (PDF or DOCX) with `POST /api/v1/resumes`. The worker extracts
+sections, skills with evidence and rule-based ATS checks, adds Claude feedback when
+`ANTHROPIC_API_KEY` is set, and embeds the resume. `GET /api/v1/me/job-matches` then ranks
+real postings with matched and missing skills. Postings are embedded automatically after
+ingestion, or by hand from `apps/api`:
+
+```bash
+python -m app.cli embed-postings                    # all-MiniLM-L6-v2 via fastembed (ONNX)
+python -m app.cli analyse-resume --path cv.pdf      # local check; prints no personal data
+python -m app.cli export-match-pool --out ../../data/eval_sets/matching_v1.pool.jsonl
+python -m app.cli eval-matching --path ../../data/eval_sets/matching_v1.jsonl --k 10
+```
+
+Design and weights: `docs/decisions.md` (Phase 3). Upload hardening and privacy:
+`docs/security.md`.
+
 ## Checks
 
 ```bash

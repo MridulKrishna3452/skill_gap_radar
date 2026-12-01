@@ -1,5 +1,7 @@
 # Python
 __pycache__/
+# Local embedding model cache (downloaded on first use)
+.models/
 *.py[cod]
 .venv/
 venv/
@@ -42,3 +44,13 @@ data/eval_sets/*.draft.jsonl
 # The labelled ground truth contains Adzuna text too; reports/ holds only ids and metrics.
 data/eval_sets/extraction_v1.jsonl
 data/eval_sets/labeller.html
+# Matching relevance work (Phase 3): pools and the grading page hold posting text; the
+# relevance set references private resume ids.
+data/eval_sets/*.pool.jsonl
+data/eval_sets/matching_v*.jsonl
+data/eval_sets/matching_v*.report.json
+data/eval_sets/matching_v*.summary.json
+data/eval_sets/matching_v*.baselines.json
+data/eval_sets/match_labeller*.html
+# Real resumes for verification are personal data: never committed.
+data/resumes/

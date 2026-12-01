@@ -415,6 +415,7 @@ USER_TABLES = (
     ("user_skills", "user_id"),
     ("faculty_program_assignments", "user_id"),
     ("audit_log", "actor_user_id"),
+    ("resumes", "user_id"),
 )
 
 
@@ -426,6 +427,12 @@ async def test_account_deletion_removes_personal_data(api: AsyncClient, factory:
         f"{A}/me/profile", headers=h, json={"display_name": "Gone", "graduation_year": 2027}
     )
     await api.post(f"{A}/me/skills", headers=h, json={"skill": "python", "proficiency": 3})
+    from tests.resumes import student_pdf
+
+    up = await api.post(
+        f"{A}/resumes", headers=h, files={"file": ("cv.pdf", student_pdf(), "application/pdf")}
+    )
+    assert up.status_code == 202  # a stored resume (personal data) to be deleted too
     await api.post(
         f"{A}/auth/password",
         headers=h,

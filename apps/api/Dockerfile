@@ -8,11 +8,18 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /build
 COPY requirements.lock .
 RUN pip install -r requirements.lock
+# The embedding model (all-MiniLM-L6-v2, ONNX, ~90 MB) is downloaded at build time, so
+# containers never fetch it at runtime (HF_HUB_OFFLINE below).
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/all-MiniLM-L6-v2', cache_dir='/opt/models')"
 
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 RUN groupadd --system app && useradd --system --gid app --home-dir /app --no-create-home app
 COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt/models /opt/models
+# The model cache is written as root at build time; the app user only needs to read it.
+RUN chmod -R a+rX /opt/models
+ENV EMBEDDING_CACHE_DIR=/opt/models HF_HUB_OFFLINE=1
 WORKDIR /app
 COPY --chown=app:app alembic.ini ./
 COPY --chown=app:app alembic ./alembic

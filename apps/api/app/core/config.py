@@ -81,6 +81,49 @@ class Settings(BaseSettings):
     # Proxies whose X-Forwarded-For header is trusted for the client IP (exact IPs).
     TRUSTED_PROXIES: Annotated[list[str], NoDecode] = []
 
+    # Resumes (Phase 3; design in docs/decisions.md). Parsing runs only in the worker.
+    RESUME_MAX_BYTES: int = Field(default=5 * 1024 * 1024, ge=1024)
+    RESUME_MAX_PAGES: int = Field(default=6, ge=1, le=50)
+    # DOCX files are ZIP archives: bound what the worker will decompress (zip-bomb defence).
+    RESUME_MAX_UNZIPPED_BYTES: int = Field(default=20 * 1024 * 1024, ge=1024)
+    RESUME_PARSE_SECONDS: int = Field(default=90, ge=5, le=600)
+    # OCR for image-based PDF pages (RapidOCR, local ONNX models). Quality gate: a resume read
+    # by OCR is refused when its character-weighted confidence is below OCR_MIN_CONFIDENCE,
+    # it yields fewer than OCR_MIN_CHARS characters, or more than OCR_MAX_LOW_CONFIDENCE_SHARE
+    # of its lines score below 0.70 (the per-line threshold, fixed in services/resume/ocr.py).
+    OCR_ENABLED: bool = True
+    OCR_DPI: int = Field(default=300, ge=72, le=600)
+    # Pages are rendered with the longer side at most this many pixels (RapidOCR shrinks
+    # larger images anyway): bounds memory and time per page.
+    OCR_MAX_SIDE_PX: int = Field(default=2000, ge=500, le=6000)
+    # Text lines in the scan itself must be at least this tall (median, in the source image's
+    # pixels): below it recognition breaks down even when the engine is confident.
+    OCR_MIN_TEXT_HEIGHT_PX: float = Field(default=12.0, ge=1)
+    OCR_MIN_CONFIDENCE: float = Field(default=0.80, ge=0, le=1)
+    OCR_MIN_CHARS: int = Field(default=200, ge=1)
+    OCR_MAX_LOW_CONFIDENCE_SHARE: float = Field(default=0.30, ge=0, le=1)
+
+    # Embeddings: a local ONNX model through fastembed (no external calls once downloaded).
+    # "hashing" is a deterministic stand-in for tests (no semantics); refused in production.
+    EMBEDDING_BACKEND: Literal["fastembed", "hashing"] = "fastembed"
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    EMBEDDING_DIM: int = 384
+    # Where the model files are cached; the Docker image ships them pre-downloaded.
+    EMBEDDING_CACHE_DIR: str = ".models"
+
+    # Matching: candidates retrieved by vector similarity, then re-ranked.
+    MATCH_CANDIDATES: int = Field(default=200, ge=10, le=2000)
+    MATCH_RECENT_MONTHS: int = Field(default=6, ge=1, le=60)
+
+    # LLM feedback on resumes. Empty key = feedback disabled; analysis still works.
+    ANTHROPIC_API_KEY: SecretStr = SecretStr("")
+    ANTHROPIC_MODEL: str = "claude-opus-5-5"
+    FEEDBACK_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0, le=600)
+
+    @property
+    def feedback_enabled(self) -> bool:
+        return bool(self.ANTHROPIC_API_KEY.get_secret_value())
+
     # Timeout for dependency checks in /health/ready, in seconds.
     HEALTHCHECK_TIMEOUT: float = Field(default=2.0, gt=0, le=10)
 
@@ -132,6 +175,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production CORS_ORIGINS must use https")
             if not self.COOKIE_SECURE:
                 raise ValueError("COOKIE_SECURE cannot be turned off in production")
+            if self.EMBEDDING_BACKEND != "fastembed":
+                raise ValueError("EMBEDDING_BACKEND must be fastembed in production")
         elif len(self.JWT_SECRET.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
             # Development and tests only: a random per-process secret, so the app runs without
             # configuration. Tokens do not survive a restart; the app logs a warning at startup.

@@ -46,6 +46,13 @@ ACCESS: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/me/skills"): STUDENT,
     ("PATCH", "/api/v1/me/skills/{slug}"): STUDENT,
     ("DELETE", "/api/v1/me/skills/{slug}"): STUDENT,
+    ("GET", "/api/v1/me/job-matches"): STUDENT,
+    # resumes (Phase 3)
+    ("POST", "/api/v1/resumes"): STUDENT,
+    ("GET", "/api/v1/resumes"): STUDENT,
+    ("GET", "/api/v1/resumes/{resume_id}"): STUDENT,
+    ("DELETE", "/api/v1/resumes/{resume_id}"): STUDENT,
+    ("POST", "/api/v1/resumes/{resume_id}/skills"): STUDENT,
     # administration
     ("GET", "/api/v1/admin/users"): ADMIN,
     ("POST", "/api/v1/admin/users"): ADMIN,
@@ -58,6 +65,7 @@ ACCESS: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/jobs/export"): USER,
     ("GET", "/api/v1/jobs/facets"): PUBLIC,
     ("GET", "/api/v1/jobs/{job_id}"): PUBLIC,
+    ("GET", "/api/v1/jobs/{job_id}/match"): STUDENT,
     ("GET", "/api/v1/skills"): PUBLIC,
     ("GET", "/api/v1/skills/demand"): PUBLIC,
     ("GET", "/api/v1/skills/{slug}"): PUBLIC,
@@ -148,6 +156,7 @@ def _url(path: str, ids: dict[str, Any], target_user: str) -> str:
         "user_id": target_user,
         "program_id": str(ids["program_id"]),
         "document_id": str(ids["document_id"]),
+        "resume_id": "00000000-0000-4000-8000-000000000000",
     }
     for key, value in values.items():
         path = path.replace("{" + key + "}", value)

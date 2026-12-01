@@ -9,6 +9,8 @@ upgrade → downgrade → upgrade). ORM models live in `apps/api/app/models/`.
 | `0001` | Extensions `vector`, `pg_trgm` |
 | `0002` | Phase 1 core schema and a trigram index on `job_postings.title` |
 | `0003` | Phase 2: users, refresh tokens, student profiles, user skills, faculty assignments, audit log |
+| `0004` | Phase 3: resumes (with their analysis), posting embeddings (HNSW index), `user_skills.source` adds `resume` |
+| `0005` | Phase 3 OCR: `resumes.extraction` (how the text was obtained) and `resumes.ocr_spans` (per-line offsets, page boxes, confidence) |
 
 Constraint and index names follow the convention in `app/db/base.py`
 (`pk_<table>`, `fk_<table>_<col>_<ref>`, `uq_<table>_<col>`, `ck_<table>_<name>`, `ix_...`).
@@ -222,7 +224,7 @@ One row per issued refresh token; a family is one login.
 | user_id | FK users (cascade) | indexed; unique with `skill_id` |
 | skill_id | FK skills (cascade) | |
 | proficiency | smallint | 1 beginner … 5 expert (check) |
-| source | varchar(20) | `self_declared` (check; Phase 3 adds `resume`) |
+| source | varchar(20) | `self_declared`, or `resume` when confirmed from an uploaded resume (check) |
 | created_at, updated_at | timestamptz | |
 
 ### `faculty_program_assignments`
@@ -246,6 +248,47 @@ tokens or email addresses.
 | target_type, target_id | varchar null | what was acted on |
 | request_id | varchar(64) null | links to the request's log lines |
 | details | jsonb | non-personal details (e.g. role change from/to) |
+
+## Resumes and matching (Phase 3)
+
+### `resumes`
+A student's uploaded resume and its analysis. Personal data: readable only by its owner,
+deleted with the user (cascade).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| user_id | FK users (cascade) | indexed; unique with `sha256` (the same file is one resume) |
+| filename | varchar(255) | base name only |
+| kind | varchar(8) | `pdf` or `docx` (check) |
+| sha256 | varchar(64) | content hash |
+| size_bytes | int | ≤ `RESUME_MAX_BYTES` (5 MB) |
+| content | bytea | the file, deferred (not loaded unless asked for) |
+| status | varchar(20) | `queued`, `parsing`, `parsed`, `failed` (check) |
+| error | text null | why parsing failed, in plain words |
+| uploaded_at, parsed_at | timestamptz | |
+| analyzer_version | varchar(20) null | |
+| page_count | smallint null | |
+| text | text null | extracted text, deferred; every offset below points into it |
+| sections | jsonb null | `[{name, heading, start, end}]` |
+| contact_flags | jsonb null | which contact kinds were found (booleans, no values) |
+| skills | jsonb null | `[{slug, name, skill_id, implied, sections, evidence: [{section, start, end, text}]}]` |
+| ats_checks | jsonb null | `[{id, category, passed, weight, message, advice}]` |
+| ats_score | smallint null | 0-100 (check), deterministic |
+| feedback | jsonb null | `{status, reason, model, summary, strengths, improvements}` |
+| embedding | vector(384) null | deferred; from the skills and work sections, never the header |
+| embedding_model | varchar(120) null | |
+| extraction | jsonb null | `{method: text/ocr/mixed, ocr_pages, ocr_confidence, ocr_lines, ocr_low_confidence_lines, line_low_confidence_threshold, source_text_height_px}` |
+| ocr_spans | jsonb null | deferred; one entry per OCR line: `{start, end, page, bbox: [x0, y0, x1, y1] in PDF points, confidence}` |
+
+### `posting_embeddings`
+| Column | Type | Notes |
+|---|---|---|
+| posting_id | int PK, FK job_postings (cascade) | |
+| embedding | vector(384) | HNSW index `ix_posting_embeddings_embedding_hnsw` (cosine, m=16, ef_construction=64) |
+| model | varchar(120) | re-embedded when the model changes |
+| text_hash | varchar(64) | SHA-256 of the embedded text; re-embedded when it changes |
+| created_at | timestamptz | |
 
 ## Analytics (derived; rebuilt from the tables above)
 

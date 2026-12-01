@@ -10,6 +10,7 @@ from app.models.curriculum import (
     University,
 )
 from app.models.jobs import Company, IngestionRun, JobPosting, JobSource, PostingSkill
+from app.models.resumes import PostingEmbedding, Resume
 from app.models.taxonomy import LearningContent, Role, RoleSkill, Skill, SkillAlias
 from app.models.users import (
     AuditLog,
@@ -32,9 +33,11 @@ __all__ = [
     "JobPosting",
     "JobSource",
     "LearningContent",
+    "PostingEmbedding",
     "PostingSkill",
     "Program",
     "RefreshToken",
+    "Resume",
     "Role",
     "RoleSkill",
     "Skill",

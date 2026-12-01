@@ -11,6 +11,8 @@ x-api-env: &api-env
   JWT_SECRET: ${JWT_SECRET:-}
   ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
   ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
 
 services:
   db:

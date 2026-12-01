@@ -27,7 +27,7 @@ so nothing is lost.
 | Trends: monthly counts, growth, growing / declining / emerging | `analytics/trend_analysis.py` | `services/analytics/trends.py` + `skill_demand_monthly`: monthly **share**, month-over-month change; movers only with enough postings | Done | `test_trends.py`, `test_taxonomy_and_trend_endpoints`, `test_movers_with_enough_postings` |
 | Role roadmaps and learning text | `recommendation/engine.py` | `services/recommendations.py`; v1 text kept verbatim as `learning_content` (labelled `editorial:v1`); priority from demand share. v1's generic placeholder steps for skills without curated text are not reproduced | Done | `test_recommendations.py`, `test_recommendation_priority_uses_demand_share` |
 | Universities table | `database/connection.py` | `universities`, `programs` (curricula are per program) | Done | `test_curriculum_upload_parse_and_no_duplicates` |
-| Resume analyser (PDF → skills → match % → roadmap) | `nlp/resume_analyzer.py`, `POST /resume` | Phase 3 (resume intelligence), with upload hardening and worker-side parsing | Phase 3 | — |
+| Resume analyser (PDF → skills → match % → roadmap) | `nlp/resume_analyzer.py`, `POST /resume` | `POST /resumes` (PDF and DOCX, hardened upload, worker-side parsing): skills with evidence, ATS checks, Claude feedback with graceful degradation; `GET /me/job-matches` / `/jobs/{id}/match`: ranked real postings with matched and missing skills. The roadmap step moves to Phase 4 (learning roadmaps). | Built in Phase 3; Candidate B passed independent matching evaluation (nDCG@10 = 0.8267 on `matching_v3`) | `test_resume.py`, `test_matching.py`, `integration/test_resumes.py` |
 
 ## REST API (v1 `api/main.py`)
 
@@ -38,7 +38,7 @@ so nothing is lost.
 | `GET /curriculum` | `GET /programs/{id}/curriculum` (courses → units → skills); upload `POST /programs/{id}/curriculum`; status `GET /curriculum/documents/{id}` | Done | `test_curriculum_upload_parse_and_no_duplicates`, `test_curriculum_rejects_bad_uploads` |
 | `GET /gap` | `GET /gap?program_id=&role=` (stored as a report), `GET /gap/reports/{id}`, `GET /gap/by-role` | Done | `test_gap_matches_hand_computed_values`, `test_gap_by_role` |
 | `GET /recommendations?goal=` | `GET /recommendations?role=&program_id=`; roles listed by `GET /roles` | Done | `test_gap_matches_hand_computed_values`, `test_recommendation_priority_uses_demand_share` |
-| `POST /resume` | Phase 3 (`/resumes`) | Phase 3 | — |
+| `POST /resume` | `POST /resumes`, `GET /resumes/{id}`, `GET /me/job-matches` | Built in Phase 3 | `integration/test_resumes.py` |
 | (none) | `GET /sources`, `POST/GET /ingestion/runs`, `GET /trends/skills/{slug}`, `GET /trends/movers`, `GET /jobs/facets`, `GET /jobs/export` | New | `test_ingestion_endpoints`, `test_ingestion_trigger_queues_a_run`, `test_export_and_facets` |
 
 ## Dash pages (UI: Phase 6)
