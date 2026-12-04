@@ -8,7 +8,7 @@ Approved 2026-11-16 (recommended defaults from the v1 audit).
 | 2 | Synthetic data | v1 mock scrapers removed from production code. Synthetic data only in test fixtures, and any synthetic source is flagged `is_synthetic` and excluded from analytics. |
 | 3 | UI | Plotly Dash retired once the Next.js frontend reaches parity. |
 | 4 | Skill taxonomy | ESCO plus a curated tech subset; v1 alias dictionary seeds the alias table. |
-| 5 | LLM | Claude via the official `anthropic` SDK, default `claude-opus-5-5`; `claude-haiku-5-5` is optional for bulk work. Scores and metrics are never produced by the LLM. |
+| 5 | LLM | Claude via the official `anthropic` SDK, default `claude-sonnet-5`; `claude-haiku-4-5-20251001` is optional for bulk work. Scores and metrics are never produced by the LLM. |
 | 6 | Embeddings | Local sentence-transformers model (384-dimensional), stored in pgvector. |
 | 7 | Auth | In-house JWT: short-lived access tokens, rotating refresh tokens in httpOnly cookies, argon2id hashes. |
 | 8 | Roles | `student`, `faculty` (manages a program's curriculum), `admin`. |
@@ -21,7 +21,7 @@ Approved 2026-11-16 (recommended defaults from the v1 audit).
 ## Phase plan
 
 The phase plan, its status and completion criteria live in [ROADMAP.md](../ROADMAP.md)
-(Phases 0–7), which supersedes the 14-step plan (P0–P13) proposed in the initial audit.
+(Phases 0–8), which supersedes the 14-step plan (P0–P13) proposed in the initial audit.
 How the audit's steps map onto the roadmap:
 
 | Roadmap phase | Audit steps folded in |
@@ -30,10 +30,11 @@ How the audit's steps map onto the roadmap:
 | 1 Stabilize existing V1 functionality | P2 ingestion, P3 extraction, P5 curriculum, P6 gap analysis, market APIs from P4 |
 | 2 Authentication and student profiles | P1 |
 | 3 Resume intelligence and semantic job matching | P7, P8 |
-| 4 Personalized learning roadmaps | P9 |
-| 5 Demand forecasting and RAG career assistant | P10, P11 |
-| 6 Next.js frontend and complete integration | frontend from P4, P12 admin dashboard |
-| 7 Testing, security and deployment | P13 |
+| 4 Cowork: evidence-grounded resume improvement and reusable Next.js foundation | New Phase 4 product scope; frontend foundation from P4 |
+| 5 Personalized learning roadmaps | P9 |
+| 6 Demand forecasting and RAG career assistant | P10, P11 |
+| 7 Next.js frontend and complete integration | Extend frontend from Phase 4; P12 admin dashboard |
+| 8 Testing, security and deployment | P13 |
 
 ## P0 conventions
 
@@ -159,7 +160,7 @@ Made while building Phase 1 (2026-11-18). Each is documented in code next to whe
   - users and tokens have UUID keys (everything else stays integer);
   - email verification and password reset by email are deferred until there is an email
     provider (admins can reset passwords);
-  - frontend pages are left to Phase 6;
+  - the reusable frontend foundation starts in Phase 4; full application parity is Phase 7;
   - account deletion is a hard delete, and the audit log keeps entries with the actor cleared;
   - open registration creates students only.
 - **Libraries.** `argon2-cffi` (argon2id) and `PyJWT`. Nothing else is new: rate limiting
@@ -213,7 +214,7 @@ Made while building Phase 1 (2026-11-18). Each is documented in code next to whe
 
   The score is the weighted share of passed checks. Bullets are marker lines when the
   section uses markers, otherwise lines of 6 or more words.
-- **Feedback from Claude** (`claude-opus-5-5`, structured JSON output, effort `medium`,
+- **Feedback from Claude** (`claude-sonnet-5`, structured JSON output, effort `medium`,
   server-side refusal fallbacks on) sees only the extracted structure: section names, skill
   slugs, check results, and the target role with its most demanded skills. It never sees
   the resume text or contact details, and it never produces a score. Without a key, or on a
@@ -268,34 +269,27 @@ Made while building Phase 1 (2026-11-18). Each is documented in code next to whe
   - Neither number is used to tune weights; the labels that measure a change must not also
     choose it.
 
-### Preparing for Resume Cowork (planned after Phase 3; not built)
+### Phase 4 Cowork (approved architecture; Milestone 2 implemented)
 
-Resume Cowork will review a resume against one chosen job, with colour-coded highlights, a
-recommendations panel, accept/reject suggestions and a PDF export. Phase 3 is structured so
-it can reuse the following without duplication:
+The owner approved Cowork as Phase 4 and approved its architecture subject to the contracts in
+[docs/cowork.md](cowork.md). Phase 4 compares an owned parsed resume with an existing stored
+job posting. It does not accept pasted job descriptions. Existing Phase 3 extraction, evidence,
+matching and ATS services are reused; no duplicate analyzer or scoring implementation is
+planned.
 
-| Cowork needs | Reuse from Phase 3 |
-|---|---|
-| Text with stable offsets for inline highlights | `resumes.text`, plus `sections` and skill `evidence` offsets into it |
-| Skills in the resume and in the job | `analysis.extract_skills` for the resume; the posting extractor for any job text |
-| Match score, matched and missing skills | `matching.scoring.score(JobProfile, CandidateProfile, semantic)`; a `JobProfile` can be built from a stored posting or from pasted job text |
-| Structured, grounded AI suggestions | the `resume.feedback` pattern: a structure-only prompt, a JSON schema, graceful degradation |
-| Resume quality signals | `ats.run_checks` |
-
-Architectural changes Cowork will need (to agree before building it):
-1. **A `resume_reviews` table** (resume id, job: posting id or pasted text plus its extracted
-   skills, scores, and highlights as `[start, end, colour, reason]` over `resumes.text`).
-   This keeps one review per resume and job without changing `resumes`.
-2. **Line-level classification** (green / yellow / red) over the text spans of each section.
-   The rules are deterministic (relevant skill evidence, quantified bullet, filler). The LLM
-   only writes suggested rewrites, which then need the resume's line text. That means
-   relaxing today's "structure only" rule for that feature, and masking contact spans with
-   `contacts.mask` first. **This is a privacy decision for the owner.**
-3. **Suggestion state** (accepted / rejected per suggestion) stored with the review.
-4. **PDF export** of the edited text needs a PDF writer. PyMuPDF can write PDFs, so no new
-   dependency is needed, but layout fidelity to the original file is limited.
-5. **A text-embedding call for a pasted job description**, run in the worker. The API
-   process never loads the model.
+- `resumes.content` and `resumes.text` remain the immutable source until explicit resume deletion.
+  Cowork edits create immutable versions and never overwrite the uploaded resume.
+- Each suggestion identifies the exact target text, replacement, reason, posting requirement,
+  supporting resume span or explicitly confirmed user fact, evidence strength, status and base
+  version. Missing requirements are gaps/questions, never generated qualifications.
+- Anthropic receives selected contact-masked excerpts only after explicit session-scoped consent.
+  Consent defaults off; no API key or failed generation leaves deterministic comparison and
+  manual editing available.
+- Canonical offsets are Python Unicode code-point ranges anchored to a version and quote hash.
+  Stale/overlapping edits fail safely; every accepted/edited action makes a new version.
+- Phase 4 starts the reusable Next.js App Router foundation (`apps/web`); Phase 7 extends it to
+  full application parity. Export is a professional reflowed PDF, not a recreation of arbitrary
+  uploaded layouts.
 
 ### OCR for image-based PDFs (Phase 3, owner-approved 2026-11-23)
 
@@ -305,10 +299,13 @@ Architectural changes Cowork will need (to agree before building it):
   with headless OpenCV. Its PP-OCRv6 detection and recognition models and the orientation
   model ship inside the package (about 30 MB), so it runs offline. This was verified with a
   dead proxy locally and with `docker run --network none`. Tests run the real models.
-- **Detection, per page:** a page whose text layer has fewer than 30 non-space characters
-  *and* holds an image is an image page. Only those pages are OCR'd. Text-layer pages and
-  DOCX go through exactly the same code as before OCR; a test compares the new text assembly
-  with a copy of the old one. The document's `method` is `text`, `ocr` or `mixed`.
+- **Detection, per page:** a page whose text layer has fewer than 30 non-space characters is
+  OCR'd when it contains an embedded image or dense, small vector drawings aligned on repeated
+  baselines (outlined text). Blank pages and sparse vector artwork are skipped. Ordinary
+  text-layer pages and DOCX go through the same extraction path as before OCR; tests compare
+  text-layer output with the old assembly. PDF `page_methods` records `text`, `ocr` or `none`
+  in page order; document `method` summarizes content actually extracted as `text`, `ocr` or
+  `mixed`, ignoring blank/non-text pages.
 - **Rendering:** the page is rendered at up to 300 DPI with the longer side capped at
   2,000 px. RapidOCR shrinks larger images anyway, and the cap bounds memory and time
   (about 3-5 s per page on the development machine). The cap uses an exact zoom factor:

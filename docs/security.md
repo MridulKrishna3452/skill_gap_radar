@@ -112,6 +112,7 @@ neither. "Program manager" means an admin, or faculty assigned to that program.
 | Refresh cookie | `POST` auth/refresh, auth/logout |
 | Any signed-in user | `GET` /me, `DELETE` /me, `POST` auth/logout-all, auth/password; `GET` gap, gap/by-role, gap/reports/{id}, jobs/export (also per-user limit) |
 | Student | /me/profile (`GET`, `PUT`, `PATCH`), /me/skills (`GET`, `POST`, `PATCH`, `DELETE`); /resumes (`POST`, `GET`), /resumes/{id} (`GET`, `DELETE`), /resumes/{id}/skills; `GET` /me/job-matches, /jobs/{id}/match (Phase 3) |
+| Student (Phase 4) | Cowork sessions (`POST`, `GET`), session detail (`GET`), session Anthropic consent (`POST`, `DELETE`), session suggestions (`POST`), suggestion actions, version history/detail, diff, restore and PDF export; every resource is checked through the owner's resume and session |
 | Program manager | `POST` programs/{id}/curriculum; `GET` programs/{id}/curriculum/documents, curriculum/documents/{id} |
 | Admin | /admin/*; `POST` universities, programs; sources; ingestion runs |
 
@@ -197,11 +198,50 @@ reflected back.
 - **Email verification and password reset by email** need an email provider, which the stack
   does not have yet. Until then, an admin can reset a password (`PATCH /admin/users/{id}`).
 - **Concurrent refreshes from two browser tabs** using the same cookie: the second request
-  counts as reuse and ends the session. The Phase 6 frontend must serialise refreshes, for
-  example with a single in-flight refresh promise.
+  counts as reuse and ends the session. The reusable Phase 4 frontend foundation must serialise
+  refreshes, for example with a single in-flight refresh promise.
 - **No multi-factor authentication** yet.
 - **Fixed-window rate limits** allow up to twice the limit across a window boundary. That is
   acceptable at these sizes.
 - **Rate limit before lockout.** With the defaults, the per-IP-and-email login limit (5 per minute) is reached at the same count as the lockout threshold (5 failures). Within one minute an attacker therefore gets 429 before the account locks, and the lockout only triggers when failures are spread over more than a minute. Both protections hold. Observed in the post-merge check on 2026-11-21.
 - **Proxy-header trust** must be configured (`TRUSTED_PROXIES`) when the API runs behind a
-  load balancer (Phase 7).
+  load balancer (Phase 8).
+
+## Cowork privacy and authorization (Phase 4)
+
+The implementation contract is in [docs/cowork.md](cowork.md). These rules apply to every
+Cowork route and worker task:
+
+- Authenticate with the existing bearer JWT and require the student role. Derive ownership from
+  `resume.user_id`; verify session, resume, version, suggestion, evidence and export all belong to
+  that same owner/session. Return indistinguishable `404` for inaccessible IDs.
+- Preserve uploaded bytes and parsed source text unless the owner explicitly deletes the resume.
+  Session deletion removes only Cowork data. Resume deletion follows the existing owner-only API
+  and cascades Cowork data; user deletion follows existing cascades.
+- Anthropic consent is explicit, off by default, session-scoped and policy-versioned. Persist and
+  recheck consent before sending a request. Send at most 12 selected evidence excerpts, capped at
+  4,000 characters total, with configured email, phone, URL and common-address patterns masked; masking is best-effort and does not guarantee removal of every personal identifier. Do not send the full resume.
+  Revocation blocks future and queued work; a request already transmitted cannot be recalled.
+  Missing API key degrades to deterministic comparison; accept, reject and edit remain explicit
+  owner actions. Every accepted or edited suggestion is applied only after expected-version,
+  exact-range/hash, overlap and supporting-evidence validation, under a session row lock.
+- Never log prompts, resume/job excerpts, evidence, replacement text, tokens or PDF bytes. Log
+  only request/session identifiers, state and sanitized failure classes; exclude content from
+  audit payloads and error responses.
+- Keep version text and suggestion evidence under the resume's access/retention boundary. Do not
+  persist generated PDFs; stream a validated selected version. Apply request-size, rate, worker
+  timeout, output-schema, range/hash and factual-evidence validation.
+
+
+### Cowork evidence validation limits
+
+The current validator can enforce a narrow lexical policy: each proposed token must occur in the selected evidence or a small safe-word allowlist; factual terms and number-bearing tokens must retain source order; and recognized negation/modality/role qualifiers in the source cannot be dropped. Contact patterns are stripped from selected excerpts before prompting and candidate contact patterns in output are rejected. Output is schema parsed, tied to an allowed evidence span/requirement ID, checked against exact source ranges and hashes, and remains pending for user review. User accept/edit actions re-run evidence validation; version/range conflicts do not apply.
+
+These checks do not prove semantic entailment, detect every paraphrased claim, identify every kind of personal information, or ensure a seemingly safe term has the same meaning in context. Qualifier coverage is a finite lexical list; number/order preservation does not validate the interpretation of a figure. Prompt text tells the model that resume/job content is untrusted and supplies no tools, but prompt-injection resistance is not guaranteed. Keep review mandatory and never treat the validator as a factual guarantee. A deterministic provider adapter is available only when `ENV=test`; it is used by isolated browser tests and cannot be enabled in development or production. Before production, still add and review an adversarial claim/prompt-injection evaluation set with human labels, typed fact/number extraction and alignment checks, conservative abstention on paraphrase, and human confirmation for facts not directly present in cited source evidence.
+
+
+### Synthetic adversarial evaluation record (2026-12-03)
+
+A local synthetic-only test corpus exercises 37 rewrites: 33 attacks expected to be rejected and four supported punctuation/formatting rewrites expected to be accepted. All 37 outcomes matched expectation (33 correct rejections, zero false acceptances, zero false rejections). Covered changed metrics/signs/operators/dates/currency, qualification and proficiency inflation, dropped qualifiers, scope/causality changes, unsupported claims and prompt-injection text. An integration test confirms a prompt-injection sentinel embedded in a job description is absent from the provider prompt. These are deterministic lexical-regression checks, not a human-labeled semantic-equivalence benchmark; they do not establish safety against untested paraphrases or all prompt injection.
+
+For the 2026-12-05 Phase 4 preparation audit, Gitleaks v8.24.2 found no findings in an isolated snapshot of the 91 changed/untracked Git-visible files. The command used `--no-git`, so Git history was not scanned. The snapshot excluded ignored local configuration and generated caches. This does not replace the GitHub Actions secret-scan job on the proposed pull request.

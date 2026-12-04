@@ -129,7 +129,9 @@ def _schema() -> dict[str, Any]:
 
 
 def make_client(settings: Settings) -> MessagesClient | None:
-    if not settings.feedback_enabled:
+    # The test-only Cowork mock enables suggestions for Cowork sessions but must
+    # never enable the unrelated resume-analysis Anthropic client.
+    if not settings.ANTHROPIC_API_KEY.get_secret_value():
         return None
     client: MessagesClient = anthropic.AsyncAnthropic(
         api_key=settings.ANTHROPIC_API_KEY.get_secret_value(),

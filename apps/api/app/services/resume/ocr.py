@@ -57,17 +57,28 @@ class OcrEngineError(Exception):
 
 
 _engine: Any = None
+_engine_threads: int | None = None
 _lock = threading.Lock()
 
 
-def _get_engine() -> Any:
-    global _engine
-    if _engine is None:
+def _get_engine(intra_op_threads: int) -> Any:
+    global _engine, _engine_threads
+    if _engine is None or _engine_threads != intra_op_threads:
         from rapidocr import RapidOCR  # heavy import, only in the worker
 
         # Keep every line (text_score 0): the quality gate needs the low-confidence ones too;
-        # RapidOCR's default would silently drop lines scored under 0.5.
-        _engine = RapidOCR(params={"Global.text_score": 0.0, "Global.log_level": "warning"})
+        # RapidOCR's default would silently drop lines scored under 0.5. Cap ONNX Runtime's
+        # per-session thread pools because RapidOCR has separate detector/classifier/recognizer
+        # sessions and Celery can run multiple tasks in the same worker.
+        _engine = RapidOCR(
+            params={
+                "Global.text_score": 0.0,
+                "Global.log_level": "warning",
+                "EngineConfig.onnxruntime.intra_op_num_threads": intra_op_threads,
+                "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+            }
+        )
+        _engine_threads = intra_op_threads
     return _engine
 
 
@@ -87,11 +98,11 @@ def render(page: "pymupdf.Page", dpi: int, max_side_px: int) -> tuple[np.ndarray
     return image, rect.width / pix.width
 
 
-def recognise(image: np.ndarray, scale: float) -> list[OcrBox]:
+def recognise(image: np.ndarray, scale: float, intra_op_threads: int = 2) -> list[OcrBox]:
     """Run OCR; boxes in PDF points. Raises OcrEngineError on any engine failure."""
     with _lock:
         try:
-            out = _get_engine()(image)
+            out = _get_engine(intra_op_threads)(image)
         except Exception as exc:  # the engine raises many types (ONNX, OpenCV, shapes)
             raise OcrEngineError(type(exc).__name__) from exc
     boxes = getattr(out, "boxes", None)

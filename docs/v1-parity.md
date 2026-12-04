@@ -6,7 +6,8 @@ covered by the tests named. Unit tests are in `apps/api/tests/unit/`, integratio
 
 Phase 1 covers the backend: data, analytics and the endpoints v1 exposed. Two groups of v1
 features are scheduled for later phases by ROADMAP.md: the resume analyser (Phase 3) and the
-Dash pages themselves (Phase 6, which builds the UI on these endpoints). They are listed here
+Dash pages themselves (Phase 7, which builds on the reusable frontend foundation started in
+Phase 4). They are listed here
 so nothing is lost.
 
 ## Data and processing
@@ -27,7 +28,7 @@ so nothing is lost.
 | Trends: monthly counts, growth, growing / declining / emerging | `analytics/trend_analysis.py` | `services/analytics/trends.py` + `skill_demand_monthly`: monthly **share**, month-over-month change; movers only with enough postings | Done | `test_trends.py`, `test_taxonomy_and_trend_endpoints`, `test_movers_with_enough_postings` |
 | Role roadmaps and learning text | `recommendation/engine.py` | `services/recommendations.py`; v1 text kept verbatim as `learning_content` (labelled `editorial:v1`); priority from demand share. v1's generic placeholder steps for skills without curated text are not reproduced | Done | `test_recommendations.py`, `test_recommendation_priority_uses_demand_share` |
 | Universities table | `database/connection.py` | `universities`, `programs` (curricula are per program) | Done | `test_curriculum_upload_parse_and_no_duplicates` |
-| Resume analyser (PDF → skills → match % → roadmap) | `nlp/resume_analyzer.py`, `POST /resume` | `POST /resumes` (PDF and DOCX, hardened upload, worker-side parsing): skills with evidence, ATS checks, Claude feedback with graceful degradation; `GET /me/job-matches` / `/jobs/{id}/match`: ranked real postings with matched and missing skills. The roadmap step moves to Phase 4 (learning roadmaps). | Built in Phase 3; Candidate B passed independent matching evaluation (nDCG@10 = 0.8267 on `matching_v3`) | `test_resume.py`, `test_matching.py`, `integration/test_resumes.py` |
+| Resume analyser (PDF → skills → match % → roadmap) | `nlp/resume_analyzer.py`, `POST /resume` | `POST /resumes` (PDF and DOCX, hardened upload, worker-side parsing): skills with evidence, ATS checks, Claude feedback with graceful degradation; `GET /me/job-matches` / `/jobs/{id}/match`: ranked real postings with matched and missing skills. The learning-roadmap step moves to Phase 5. | Built in Phase 3; Candidate B passed independent matching evaluation (nDCG@10 = 0.8267 on `matching_v3`) | `test_resume.py`, `test_matching.py`, `integration/test_resumes.py` |
 
 ## REST API (v1 `api/main.py`)
 
@@ -41,10 +42,10 @@ so nothing is lost.
 | `POST /resume` | `POST /resumes`, `GET /resumes/{id}`, `GET /me/job-matches` | Built in Phase 3 | `integration/test_resumes.py` |
 | (none) | `GET /sources`, `POST/GET /ingestion/runs`, `GET /trends/skills/{slug}`, `GET /trends/movers`, `GET /jobs/facets`, `GET /jobs/export` | New | `test_ingestion_endpoints`, `test_ingestion_trigger_queues_a_run`, `test_export_and_facets` |
 
-## Dash pages (UI: Phase 6)
+## Dash pages (UI: Phase 7; reusable foundation starts Phase 4)
 
-The pages themselves are rebuilt in Phase 6. The data each one showed is already available
-from the API, computed from stored data:
+The pages themselves are rebuilt in Phase 7 on the shared Phase 4 Next.js foundation. The data
+each one showed is already available from the API, computed from stored data:
 
 | v1 page | What it showed | Data source in 2.0 |
 |---|---|---|

@@ -125,6 +125,79 @@ def scanned_student_pdf(dpi: int = 200, blur: int = 0, noise: float = 0.0) -> by
     return image_pdf(_rasterise(student_pdf(), dpi, blur, noise))
 
 
+def vector_text_resume_pdf() -> bytes:
+    """Synthetic resume with outlined vector text, no PDF text layer and no images."""
+    import pymupdf
+    from PIL import Image, ImageDraw, ImageFont
+
+    lines = [
+        "SUMMARY",
+        "DATA ENGINEER INTERN",
+        "TECHNICAL SKILLS",
+        "PYTHON SQL POSTGRESQL",
+        "APACHE SPARK AIRFLOW DOCKER GIT",
+        "EXPERIENCE",
+        "BUILT DATA PIPELINES WITH PYTHON",
+        "AUTOMATED JOBS USING AIRFLOW",
+        "PROJECTS",
+        "SPARK AND KAFKA DATA SYSTEMS",
+        "KUBERNETES PLATFORM DEVELOPMENT",
+        "EDUCATION",
+        "COMPUTER SCIENCE GRADUATE",
+    ]
+    doc = pymupdf.open()
+    page = doc.new_page(width=612, height=792)
+    font = ImageFont.load_default(size=18)
+    x_scale, y_scale = 1.0, 2.2
+    x0, y0, line_gap = 48.0, 36.0, 46.0
+    for line_no, line in enumerate(lines):
+        mask = Image.new("L", (1400, 64), 255)
+        ImageDraw.Draw(mask).text((0, 0), line, fill=0, font=font)
+        bounds = mask.getbbox()
+        assert bounds is not None
+        mask = mask.crop(bounds)
+        pixels = mask.load()
+        for row in range(mask.height):
+            col = 0
+            while col < mask.width:
+                if pixels[col, row] > 128:
+                    col += 1
+                    continue
+                start = col
+                while col < mask.width and pixels[col, row] <= 128:
+                    col += 1
+                left = x0 + start * x_scale
+                top = y0 + line_no * line_gap + row * y_scale
+                page.draw_rect(
+                    pymupdf.Rect(left, top, x0 + col * x_scale, top + y_scale),
+                    color=None,
+                    fill=(0, 0, 0),
+                )
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def dense_vector_art_pdf() -> bytes:
+    """Synthetic scatter-plot artwork with many small paths but no text-like baselines."""
+    import pymupdf
+
+    doc = pymupdf.open()
+    page = doc.new_page(width=612, height=792)
+    for index in range(160):
+        x = 40 + (index % 15) * 35
+        y = 45 + (index * 83 % 650)
+        size = 2.5 + (index % 3) * 0.5
+        page.draw_rect(
+            pymupdf.Rect(x, y, x + size, y + size),
+            color=None,
+            fill=(0, 0, 0),
+        )
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
 def mixed_student_pdf() -> bytes:
     """Page 1 has a text layer, page 2 is an image of the projects/education part."""
     first = make_pdf([(line, 9, line.isupper()) for line in _with_filler()[:24]])

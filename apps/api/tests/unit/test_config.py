@@ -34,5 +34,21 @@ def test_production_settings_valid_with_secret_and_https() -> None:
     assert "x" * 40 not in repr(settings)  # SecretStr never prints its value
 
 
+def test_cowork_mock_provider_is_available_only_in_test_environment() -> None:
+    settings = Settings(ENV="test", COWORK_AI_MOCK_SCENARIO="valid")
+    assert settings.feedback_enabled
+
+
+@pytest.mark.parametrize("environment", ["development", "production"])
+def test_cowork_mock_provider_is_rejected_outside_test(environment: str) -> None:
+    with pytest.raises(ValidationError, match="only available when ENV=test"):
+        Settings(
+            ENV=environment,
+            JWT_SECRET="x" * 40,
+            COWORK_AI_MOCK_SCENARIO="valid",
+            CORS_ORIGINS=["https://app.example.com"],
+        )
+
+
 def test_ping_task_runs() -> None:
     assert ping()["status"] == "ok"

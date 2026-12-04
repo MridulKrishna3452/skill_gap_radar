@@ -14,6 +14,8 @@ RUN python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-tran
 
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --home-dir /app --no-create-home app
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /opt/models /opt/models

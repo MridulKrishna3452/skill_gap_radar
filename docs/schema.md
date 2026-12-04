@@ -11,6 +11,7 @@ upgrade → downgrade → upgrade). ORM models live in `apps/api/app/models/`.
 | `0003` | Phase 2: users, refresh tokens, student profiles, user skills, faculty assignments, audit log |
 | `0004` | Phase 3: resumes (with their analysis), posting embeddings (HNSW index), `user_skills.source` adds `resume` |
 | `0005` | Phase 3 OCR: `resumes.extraction` (how the text was obtained) and `resumes.ocr_spans` (per-line offsets, page boxes, confidence) |
+| `0006` | Phase 4 Cowork sessions, immutable text versions, requirement/annotation snapshots, consent, confirmed user facts, suggestions and lifecycle history |
 
 Constraint and index names follow the convention in `app/db/base.py`
 (`pk_<table>`, `fk_<table>_<col>_<ref>`, `uq_<table>_<col>`, `ck_<table>_<name>`, `ix_...`).
@@ -278,7 +279,7 @@ deleted with the user (cascade).
 | feedback | jsonb null | `{status, reason, model, summary, strengths, improvements}` |
 | embedding | vector(384) null | deferred; from the skills and work sections, never the header |
 | embedding_model | varchar(120) null | |
-| extraction | jsonb null | `{method: text/ocr/mixed, ocr_pages, ocr_confidence, ocr_lines, ocr_low_confidence_lines, line_low_confidence_threshold, source_text_height_px}` |
+| extraction | jsonb null | `{method: text/ocr/mixed, page_methods: [text/ocr/none] in PDF page order, ocr_pages, ocr_confidence, ocr_lines, ocr_low_confidence_lines, line_low_confidence_threshold, source_text_height_px}` |
 | ocr_spans | jsonb null | deferred; one entry per OCR line: `{start, end, page, bbox: [x0, y0, x1, y1] in PDF points, confidence}` |
 
 ### `posting_embeddings`
@@ -289,6 +290,33 @@ deleted with the user (cascade).
 | model | varchar(120) | re-embedded when the model changes |
 | text_hash | varchar(64) | SHA-256 of the embedded text; re-embedded when it changes |
 | created_at | timestamptz | |
+
+## Cowork (Phase 4; migration `0006`)
+
+Migration `0006` creates the Cowork data model; migration `0007` adds AI suggestion processing
+state. Cowork content is personal data and every read/write is owner-scoped through the source
+resume. Suggestions start pending; owners can accept, reject or edit them. Accepting or editing
+creates an immutable version, while rejecting preserves the resume text and records the action.
+
+| Table | Proposed columns and relationships |
+|---|---|
+| `cowork_sessions` | UUID PK; `resume_id` FK `resumes` (cascade); `job_posting_id` FK `job_postings` (set null on posting deletion); `owner_id` FK `users` (cascade, checked against resume owner); source content/text hashes and analyzer/extractor versions; comparison status; AI suggestion status/error code; current version FK; timestamps. Index owner/session lookup. |
+| `cowork_consents` | UUID PK; `session_id` FK sessions (cascade); scope restricted to `send_resume_excerpts_to_anthropic`; grant/revoke action; policy version; timestamp; actor user FK. Append-only; latest applicable event determines consent. |
+| `cowork_versions` | UUID PK; `session_id` FK sessions (cascade); revision unique per session; parent version FK; full working text; SHA-256; actor; change summary; timestamp. Revision 1 copies parsed source text. Immutable after insert; session's current pointer advances. |
+| `cowork_requirements` | UUID PK; `session_id` FK; stable requirement key, label, importance, minimal source excerpt, source hash and extraction version. Snapshot only the context needed for explanations, not the full posting. |
+| `cowork_annotations` | UUID PK; `session_id`, `version_id`, `requirement_id` FKs; color constrained to green/yellow/red; code-point `[start,end)`; quote/hash anchor; reason; evidence strength; optional page/bbox JSON; timestamp. Red gaps have no resume range. |
+| `cowork_user_facts` | UUID PK; `session_id` FK; user-entered fact; explicit confirmation timestamp and actor; optional requirement FK; timestamp. Unconfirmed facts cannot support generated claims. |
+| `cowork_suggestions` | UUID PK; `session_id`, base `version_id`, optional requirement FK; kind constrained to rewrite/clarification/gap; target range and quote/hash (null for gap/question); replacement (null for non-rewrite); reason; evidence strength; status constrained to pending/accepted/rejected/edited/stale; timestamps. |
+| `cowork_suggestion_evidence` | UUID PK; `suggestion_id` FK; exactly one source: resume version/range/quote/hash or confirmed `user_fact_id`; constraints enforce one source and valid ranges. |
+| `cowork_suggestion_events` | UUID PK; suggestion/session FK; actor; action; prior/new status; resulting version FK (nullable for reject); timestamp. Append-only lifecycle history. |
+
+Foreign keys and constraints must enforce same-session references, valid ranges and valid
+revision/status values. Service logic enforces state transitions and safe version checks; database
+immutability triggers or restricted update paths prevent changing version text after insert.
+Deleting a resume cascades Cowork data; deleting a Cowork session never deletes its resume.
+Deleting a job preserves the minimal requirement snapshot and nulls its live posting reference.
+The migration includes an update-blocking trigger on `cowork_versions`; deletion remains available
+through the owner-initiated resume deletion cascade.
 
 ## Analytics (derived; rebuilt from the tables above)
 

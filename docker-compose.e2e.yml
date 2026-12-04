@@ -1,0 +1,20 @@
+# Used only by the isolated Playwright stack. Values come from the test runner's process env.
+services:
+  api:
+    environment:
+      ENV: test
+      COOKIE_SECURE: "false"
+      COWORK_AI_MOCK_SCENARIO: multiple
+    volumes:
+      - ./apps/api/tests/e2e:/e2e:ro
+
+  worker:
+    environment:
+      ENV: test
+      COOKIE_SECURE: "false"
+      COWORK_AI_MOCK_SCENARIO: multiple
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_INCLUDE_SYNTHETIC_JOBS: "true"

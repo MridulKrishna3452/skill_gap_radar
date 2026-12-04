@@ -1,17 +1,17 @@
 # SkillRadar AI 2.0
 
-Career intelligence and skill gap analysis platform: real job-market data, NLP skill
-extraction, curriculum intelligence, resume analysis, semantic job matching, personalised
-roadmaps, demand forecasting and a RAG career assistant.
+Skill Gap Radar is a career intelligence platform. Phases zero through three deliver real job-market data,
+taxonomy-backed skill extraction, curriculum and gap analytics, resume analysis and semantic
+job matching. Phase 4 adds Cowork resume tailoring; later phases remain planned.
 
-> Status: **Phase 1 (v1 functionality on real data) in progress**. The v1 Dash/SQLite app is frozen in [`legacy/`](legacy/NOTICE.md).
-> Progress and phase plan: [`ROADMAP.md`](ROADMAP.md) · Architecture decisions: [`docs/decisions.md`](docs/decisions.md).
+> Status: **Phases 1-3 are complete. Phase 4 Cowork passed local final verification (442 backend tests and an isolated synthetic browser workflow), but remote CI, manual screen-reader/device review, and semantic evidence-validation assurance remain open. It is not declared production-ready or complete. Phases 5-8 are not complete.** The v1 Dash/SQLite app is frozen in [`legacy/`](legacy/NOTICE.md).
+> Progress and phase plan: [`ROADMAP.md`](ROADMAP.md) | [Project changelog and verified achievement record](CHANGELOG.md) | Architecture decisions: [`docs/decisions.md`](docs/decisions.md).
 
 ## Repository layout
 
 ```
 apps/api/        FastAPI backend + Celery workers (Python 3.12)
-apps/web/        Next.js frontend (Phase 6)
+apps/web/        Next.js frontend, auth and Cowork workspace (Phase 4); later phases extend it
 packages/ml/     Shared ML package (when introduced)
 docs/            Architecture decisions, API and schema docs
 legacy/          Frozen v1, reference only
@@ -25,6 +25,7 @@ docker compose up --build
 ```
 
 - API docs: http://localhost:8000/docs
+- Web app: http://localhost:3000
 - Readiness (checks Postgres + Redis): http://localhost:8000/api/v1/health/ready
 
 ## Backend development without Docker for the app
@@ -39,6 +40,19 @@ pip install -r requirements-dev.lock && pip install --no-deps -e .
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
+
+## Web development
+
+With the API, Postgres and Redis running, start the Next.js app in a second terminal:
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+The browser client uses `NEXT_PUBLIC_API_BASE_URL` (default
+`http://localhost:8000/api/v1`). The API's `CORS_ORIGINS` must include the exact web origin.
 
 ## Loading real data (Phase 1)
 
