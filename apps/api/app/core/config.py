@@ -96,6 +96,8 @@ class Settings(BaseSettings):
     # Pages are rendered with the longer side at most this many pixels (RapidOCR shrinks
     # larger images anyway): bounds memory and time per page.
     OCR_MAX_SIDE_PX: int = Field(default=2000, ge=500, le=6000)
+    # RapidOCR creates separate ONNX sessions; cap their thread pools for concurrent workers.
+    OCR_INTRA_OP_THREADS: int = Field(default=2, ge=1, le=8)
     # Text lines in the scan itself must be at least this tall (median, in the source image's
     # pixels): below it recognition breaks down even when the engine is confident.
     OCR_MIN_TEXT_HEIGHT_PX: float = Field(default=12.0, ge=1)

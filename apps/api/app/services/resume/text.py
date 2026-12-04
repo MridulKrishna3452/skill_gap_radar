@@ -1,16 +1,17 @@
 """Plain text from a resume file (worker only). Offsets into `ResumeText.text` are what every
 later step (sections, skill evidence, future inline highlights) refers to.
 
-PDF pages are read from their text layer. A page with (almost) no text layer but an image is
-an image page: when OCR is enabled it is recognised with RapidOCR (`ocr.py`), and every OCR
-line keeps its offsets, page, bounding box and confidence. Text-layer pages and DOCX files are
-read exactly as before OCR existed.
+PDF pages are read from their text layer. Pages with almost no extractable text and either an
+embedded image or dense, text-like vector drawings are recognised with RapidOCR (`ocr.py`),
+and every OCR line keeps its offsets, page, bounding box and confidence. Text-layer pages and
+DOCX files are read exactly as before OCR existed.
 """
 
 import re
 import statistics
 import xml.etree.ElementTree as ET  # input is pre-screened by read_xml_member
 from dataclasses import dataclass, field
+from math import floor
 from typing import Any, Literal
 
 import pymupdf
@@ -25,11 +26,23 @@ from app.services.resume.validation import (
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _SPACES = re.compile("[ \t\u00a0]+")  # spaces, tabs and no-break spaces
-# A page whose text layer has fewer non-space characters than this, and that holds an image,
-# is treated as an image (scanned) page.
+# A page whose text layer has fewer non-space characters than this may need OCR.
 IMAGE_PAGE_MAX_TEXT = 30
+# Vector-text pages commonly contain hundreds of small drawing paths arranged on repeated
+# baselines. Requiring both density and repeated rows avoids OCR on blank pages and ordinary
+# diagrams while detecting outlined text, which has neither a text layer nor an image object.
+VECTOR_TEXT_MIN_DRAWINGS = 80
+VECTOR_TEXT_MIN_GLYPH_DRAWINGS = 60
+VECTOR_TEXT_MIN_BASELINES = 3
+VECTOR_TEXT_MIN_DRAWINGS_PER_BASELINE = 6
+VECTOR_BASELINE_BIN_PT = 3.0
+GLYPH_MIN_WIDTH_PT = 0.5
+GLYPH_MAX_WIDTH_PT = 35.0
+GLYPH_MIN_HEIGHT_PT = 2.0
+GLYPH_MAX_HEIGHT_PT = 35.0
 NO_TEXT = "Almost no text found. Scanned resumes need OCR; upload a text-based PDF or DOCX."
 Method = Literal["text", "ocr", "mixed"]
+PageMethod = Literal["text", "ocr", "none"]
 
 
 class OcrQualityError(InvalidResumeError):
@@ -41,6 +54,7 @@ class OcrSettings:
     enabled: bool = True
     dpi: int = 300
     max_side_px: int = 2000
+    intra_op_threads: int = 2
     min_text_height_px: float = 12.0
     min_confidence: float = 0.80
     min_chars: int = 200
@@ -53,6 +67,7 @@ class OcrSettings:
             enabled=settings.OCR_ENABLED,
             dpi=settings.OCR_DPI,
             max_side_px=settings.OCR_MAX_SIDE_PX,
+            intra_op_threads=settings.OCR_INTRA_OP_THREADS,
             min_text_height_px=settings.OCR_MIN_TEXT_HEIGHT_PX,
             min_confidence=settings.OCR_MIN_CONFIDENCE,
             min_chars=settings.OCR_MIN_CHARS,
@@ -72,10 +87,13 @@ class ResumeText:
     # One entry per OCR line: offsets into `text`, page, bbox (PDF points), confidence.
     spans: list[dict[str, Any]] = field(default_factory=list)
     source_text_height_px: float | None = None  # median OCR line height in the scan's pixels
+    # Per-page PDF source. `none` identifies a blank/non-text page skipped by OCR.
+    page_methods: tuple[PageMethod, ...] = ()
 
     def extraction(self) -> dict[str, Any]:
         return {
             "method": self.method,
+            "page_methods": list(self.page_methods),
             "ocr_pages": list(self.ocr_pages),
             "ocr_confidence": None
             if self.ocr_confidence is None
@@ -114,9 +132,53 @@ def _clean(lines: list[str]) -> str:
     return _assemble([(line, None) for line in lines])[0]
 
 
-def _is_image_page(page: "pymupdf.Page", text: str) -> bool:
-    images = page.get_images()  # type: ignore[no-untyped-call]
-    return len("".join(text.split())) < IMAGE_PAGE_MAX_TEXT and bool(images)
+def _has_vector_text(page: "pymupdf.Page") -> bool:
+    """Detect dense, repeated small vector paths characteristic of outlined text.
+
+    A vector illustration can contain many paths, so path count alone is not enough. Outlined
+    glyphs also have compact bounds and recur along several horizontal baselines.
+    """
+    drawings = page.get_drawings()
+    if len(drawings) < VECTOR_TEXT_MIN_DRAWINGS:
+        return False
+
+    baseline_counts: dict[int, int] = {}
+    glyph_count = 0
+    for drawing in drawings:
+        rect = drawing["rect"]
+        if not (
+            GLYPH_MIN_WIDTH_PT <= rect.width <= GLYPH_MAX_WIDTH_PT
+            and GLYPH_MIN_HEIGHT_PT <= rect.height <= GLYPH_MAX_HEIGHT_PT
+        ):
+            continue
+        glyph_count += 1
+        baseline = floor(rect.y1 / VECTOR_BASELINE_BIN_PT + 0.5)
+        baseline_counts[baseline] = baseline_counts.get(baseline, 0) + 1
+
+    repeated_baselines = sum(
+        count >= VECTOR_TEXT_MIN_DRAWINGS_PER_BASELINE for count in baseline_counts.values()
+    )
+    return (
+        glyph_count >= VECTOR_TEXT_MIN_GLYPH_DRAWINGS
+        and repeated_baselines >= VECTOR_TEXT_MIN_BASELINES
+    )
+
+
+def _needs_ocr(page: "pymupdf.Page", text: str) -> bool:
+    if len("".join(text.split())) >= IMAGE_PAGE_MAX_TEXT:
+        return False
+    if page.get_images():  # type: ignore[no-untyped-call]
+        return True
+    return _has_vector_text(page)
+
+
+def _document_method(page_methods: tuple[PageMethod, ...]) -> Method:
+    sources = set(page_methods) - {"none"}
+    if sources == {"ocr"}:
+        return "ocr"
+    if sources == {"text", "ocr"}:
+        return "mixed"
+    return "text"
 
 
 def _pdf(data: bytes, max_pages: int, settings: OcrSettings | None) -> ResumeText:
@@ -133,22 +195,24 @@ def _pdf(data: bytes, max_pages: int, settings: OcrSettings | None) -> ResumeTex
             )
         entries: list[tuple[str, dict[str, Any] | None]] = []
         ocr_pages: list[int] = []
+        page_methods: list[PageMethod] = []
         ocr_found: list[ocr.OcrLine] = []
         heights: list[float] = []  # OCR line heights in the scan's own pixels
         for page_no in range(doc.page_count):
             page = doc.load_page(page_no)  # type: ignore[no-untyped-call]
             layer = page.get_text("text")
-            if settings is not None and settings.enabled and _is_image_page(page, layer):
+            if settings is not None and settings.enabled and _needs_ocr(page, layer):
                 image, scale = ocr.render(page, settings.dpi, settings.max_side_px)
                 source_scale = ocr.source_px_per_pt(page)
                 try:
-                    boxes = ocr.recognise(image, scale)
+                    boxes = ocr.recognise(image, scale, settings.intra_op_threads)
                 except ocr.OcrEngineError as exc:
                     raise InvalidResumeError(
                         "Text recognition failed on this file; upload a text-based PDF or DOCX"
                     ) from exc
                 lines = ocr.read_order(boxes, page.rect.width)
                 ocr_pages.append(page_no + 1)
+                page_methods.append("ocr")
                 ocr_found.extend(lines)
                 if source_scale is not None:
                     heights.extend((ln.bbox[3] - ln.bbox[1]) * source_scale for ln in lines)
@@ -161,13 +225,25 @@ def _pdf(data: bytes, max_pages: int, settings: OcrSettings | None) -> ResumeTex
                     entries.append((line.text, meta))
                 entries.append(("", None))  # page break
             else:
+                page_methods.append("text" if layer.strip() else "none")
                 entries.extend((line, None) for line in layer.splitlines())
         text, spans = _assemble(entries)
+        page_methods_tuple = tuple(page_methods)
+        method = _document_method(page_methods_tuple)
         if not ocr_pages:
-            return ResumeText(text, doc.page_count)
-        method: Method = "ocr" if len(ocr_pages) == doc.page_count else "mixed"
+            return ResumeText(text, doc.page_count, method=method, page_methods=page_methods_tuple)
         height = statistics.median(heights) if heights else None
-        return _gated(text, doc.page_count, method, ocr_pages, ocr_found, spans, settings, height)
+        return _gated(
+            text,
+            doc.page_count,
+            method,
+            ocr_pages,
+            ocr_found,
+            spans,
+            settings,
+            height,
+            page_methods_tuple,
+        )
 
 
 def _gated(
@@ -179,6 +255,7 @@ def _gated(
     spans: list[dict[str, Any]],
     settings: OcrSettings | None,
     text_height_px: float | None = None,
+    page_methods: tuple[PageMethod, ...] = (),
 ) -> ResumeText:
     """Refuse OCR output that is too short or too uncertain to analyse reliably."""
     if settings is None:  # only called after OCR ran, which needs settings
@@ -213,7 +290,16 @@ def _gated(
             "clearer scan."
         )
     return ResumeText(
-        text, pages, method, tuple(ocr_pages), confidence, len(lines), low, spans, text_height_px
+        text,
+        pages,
+        method,
+        tuple(ocr_pages),
+        confidence,
+        len(lines),
+        low,
+        spans,
+        text_height_px,
+        page_methods,
     )
 
 

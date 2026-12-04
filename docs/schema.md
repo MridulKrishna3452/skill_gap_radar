@@ -278,7 +278,7 @@ deleted with the user (cascade).
 | feedback | jsonb null | `{status, reason, model, summary, strengths, improvements}` |
 | embedding | vector(384) null | deferred; from the skills and work sections, never the header |
 | embedding_model | varchar(120) null | |
-| extraction | jsonb null | `{method: text/ocr/mixed, ocr_pages, ocr_confidence, ocr_lines, ocr_low_confidence_lines, line_low_confidence_threshold, source_text_height_px}` |
+| extraction | jsonb null | `{method: text/ocr/mixed, page_methods: [text/ocr/none] in PDF page order, ocr_pages, ocr_confidence, ocr_lines, ocr_low_confidence_lines, line_low_confidence_threshold, source_text_height_px}` |
 | ocr_spans | jsonb null | deferred; one entry per OCR line: `{start, end, page, bbox: [x0, y0, x1, y1] in PDF points, confidence}` |
 
 ### `posting_embeddings`

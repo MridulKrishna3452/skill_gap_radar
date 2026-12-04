@@ -305,10 +305,13 @@ Architectural changes Cowork will need (to agree before building it):
   with headless OpenCV. Its PP-OCRv6 detection and recognition models and the orientation
   model ship inside the package (about 30 MB), so it runs offline. This was verified with a
   dead proxy locally and with `docker run --network none`. Tests run the real models.
-- **Detection, per page:** a page whose text layer has fewer than 30 non-space characters
-  *and* holds an image is an image page. Only those pages are OCR'd. Text-layer pages and
-  DOCX go through exactly the same code as before OCR; a test compares the new text assembly
-  with a copy of the old one. The document's `method` is `text`, `ocr` or `mixed`.
+- **Detection, per page:** a page whose text layer has fewer than 30 non-space characters is
+  OCR'd when it contains an embedded image or dense, small vector drawings aligned on repeated
+  baselines (outlined text). Blank pages and sparse vector artwork are skipped. Ordinary
+  text-layer pages and DOCX go through the same extraction path as before OCR; tests compare
+  text-layer output with the old assembly. PDF `page_methods` records `text`, `ocr` or `none`
+  in page order; document `method` summarizes content actually extracted as `text`, `ocr` or
+  `mixed`, ignoring blank/non-text pages.
 - **Rendering:** the page is rendered at up to 300 DPI with the longer side capped at
   2,000 px. RapidOCR shrinks larger images anyway, and the cap bounds memory and time
   (about 3-5 s per page on the development machine). The cap uses an exact zoom factor:

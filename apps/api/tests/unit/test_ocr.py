@@ -3,9 +3,12 @@ quality gate, reading order, engine failures, and that text PDFs and DOCX are un
 
 These tests run the real RapidOCR models (bundled with the package; no network)."""
 
+import sys
 from functools import cache
+from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pymupdf
 import pytest
 
@@ -15,22 +18,46 @@ from app.services.resume import ocr
 from app.services.resume.analysis import analyse
 from app.services.resume.text import (
     NO_TEXT,
+    VECTOR_TEXT_MIN_DRAWINGS,
     OcrQualityError,
     OcrSettings,
     _assemble,
     _gated,
+    _has_vector_text,
     extract_text,
 )
 from app.services.resume.validation import InvalidResumeError
 from tests.resumes import (
+    dense_vector_art_pdf,
     mixed_student_pdf,
     scanned_student_pdf,
     student_docx,
     student_pdf,
+    vector_text_resume_pdf,
 )
 
 LIMITS: dict[str, Any] = {"max_pages": 6, "max_unzipped": 1 << 24}
 OCR = OcrSettings()
+
+
+def test_onnx_session_threads_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeRapidOCR:
+        params: dict[str, Any] | None = None
+
+        def __init__(self, *, params: dict[str, Any]) -> None:
+            FakeRapidOCR.params = params
+
+        def __call__(self, _image: np.ndarray) -> Any:
+            return SimpleNamespace(boxes=[], txts=[], scores=[])
+
+    monkeypatch.setitem(sys.modules, "rapidocr", SimpleNamespace(RapidOCR=FakeRapidOCR))
+    monkeypatch.setattr(ocr, "_engine", None)
+    monkeypatch.setattr(ocr, "_engine_threads", None)
+
+    assert ocr.recognise(np.zeros((1, 1, 3), dtype=np.uint8), 1.0, 3) == []
+    assert FakeRapidOCR.params is not None
+    assert FakeRapidOCR.params["EngineConfig.onnxruntime.intra_op_num_threads"] == 3
+    assert FakeRapidOCR.params["EngineConfig.onnxruntime.inter_op_num_threads"] == 1
 
 
 @cache
@@ -61,6 +88,8 @@ def test_text_pdfs_never_run_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
     without = extract_text(pdf, "pdf", **LIMITS)
     assert with_ocr.text == without.text
     assert with_ocr.method == "text" and with_ocr.spans == [] and with_ocr.ocr_confidence is None
+    assert with_ocr.page_methods == ("text",)
+    assert with_ocr.extraction()["page_methods"] == ["text"]
 
 
 def test_docx_is_unchanged_by_ocr_settings() -> None:
@@ -103,6 +132,7 @@ def test_assembly_matches_the_pre_ocr_algorithm(lines: list[str]) -> None:
 def test_scanned_pdf_is_detected_and_read() -> None:
     r = scan_result()
     assert r.method == "ocr" and r.ocr_pages == (1,)
+    assert r.page_methods == ("ocr",)
     assert r.ocr_confidence is not None and r.ocr_confidence >= 0.9
     for line in (
         "TECHNICAL SKILLS",
@@ -144,10 +174,98 @@ def test_scanned_resume_is_analysed_end_to_end() -> None:
 def test_mixed_pdf_only_recognises_image_pages() -> None:
     r = mixed_result()
     assert r.method == "mixed" and r.ocr_pages == (2,)
+    assert r.page_methods == ("text", "ocr")
+    assert r.extraction()["page_methods"] == ["text", "ocr"]
     assert all(s["page"] == 2 for s in r.spans)
     text_layer = extract_text(mixed_student_pdf(), "pdf", **LIMITS).text  # page 1 only
     assert r.text.startswith(text_layer)
     assert "EDUCATION" in r.text[len(text_layer) :]  # from the scanned page
+
+
+def test_blank_page_is_recorded_without_making_ocr_document_mixed() -> None:
+    output = pymupdf.open()
+    output.new_page()  # genuinely blank page
+    with pymupdf.open(stream=scan(), filetype="pdf") as scanned:
+        output.insert_pdf(scanned)
+    data = output.tobytes()
+    output.close()
+
+    result = extract_text(data, "pdf", **LIMITS, ocr_settings=OCR)
+    assert result.method == "ocr"
+    assert result.page_methods == ("none", "ocr")
+    assert result.ocr_pages == (2,)
+
+
+def test_vector_text_without_text_layer_or_images_is_ocrd_and_analysed() -> None:
+    data = vector_text_resume_pdf()
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        page = doc[0]
+        assert page.get_text("text") == ""
+        assert page.get_images() == []
+        assert len(page.get_drawings()) >= 80
+
+    result = analyse(
+        data,
+        "pdf",
+        SkillExtractor(specs_from_seed()),
+        **LIMITS,
+        ocr_settings=OCR,
+    )
+    assert result.source.method == "ocr"
+    assert result.source.page_methods == ("ocr",)
+    assert result.source.ocr_pages == (1,)
+    assert len(result.text) >= 200 and "PYTHON" in result.text.upper()
+    assert {"summary", "skills", "experience", "projects", "education"} <= {
+        section.name for section in result.sections
+    }
+    assert len(result.skills) >= 6
+    assert len(result.source.spans) >= 10
+    assert all(
+        result.text[evidence["start"] : evidence["end"]] == evidence["text"]
+        for skill in result.skills
+        for evidence in skill.evidence
+    )
+    assert all(span["page"] == 1 for span in result.source.spans)
+
+
+@pytest.mark.parametrize("vector_graphics", [False, True], ids=["blank", "non-text-vector"])
+def test_blank_and_non_text_vector_pages_do_not_run_ocr(
+    monkeypatch: pytest.MonkeyPatch, vector_graphics: bool
+) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    if vector_graphics:
+        page.draw_rect(pymupdf.Rect(80, 80, 220, 200), color=(0, 0, 0))
+        page.draw_line((80, 200), (220, 80), color=(0, 0, 0))
+        page.draw_circle((300, 140), 40, color=(0, 0, 0))
+    data = doc.tobytes()
+    doc.close()
+
+    def unexpected_ocr(*_: Any) -> Any:
+        raise AssertionError("OCR should not run on blank or sparse vector artwork")
+
+    monkeypatch.setattr(ocr, "recognise", unexpected_ocr)
+    with pytest.raises(InvalidResumeError, match="Almost no text found"):
+        extract_text(data, "pdf", **LIMITS, ocr_settings=OCR)
+
+
+def test_dense_vector_art_without_repeated_text_baselines_does_not_run_ocr(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = dense_vector_art_pdf()
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        page = doc[0]
+        assert page.get_text("text") == ""
+        assert page.get_images() == []
+        assert len(page.get_drawings()) >= VECTOR_TEXT_MIN_DRAWINGS
+        assert not _has_vector_text(page)
+
+    def unexpected_ocr(*_: Any) -> Any:
+        raise AssertionError("OCR should not run on dense non-text vector artwork")
+
+    monkeypatch.setattr(ocr, "recognise", unexpected_ocr)
+    with pytest.raises(InvalidResumeError, match="Almost no text found"):
+        extract_text(data, "pdf", **LIMITS, ocr_settings=OCR)
 
 
 # ---- poor quality and failures -----------------------------------------------------------
