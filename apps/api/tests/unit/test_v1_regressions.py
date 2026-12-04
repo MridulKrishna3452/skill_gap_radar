@@ -37,11 +37,15 @@ def test_bug1_every_source_declares_whether_it_is_synthetic() -> None:
 
 
 def test_bug2_curriculum_pdf_is_never_generated_by_the_app() -> None:
-    """v1 created its own sample syllabus PDF and parsed it. 2.0 only parses uploaded files."""
+    """v1 created a sample syllabus PDF. Only the approved Cowork export may generate PDFs."""
     for path, src in _app_sources():
         tree = ast.parse(src)
         for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and node.attr in ("new_page", "insert_text"):
+            if (
+                path.name != "cowork_pdf.py"
+                and isinstance(node, ast.Attribute)
+                and node.attr in ("new_page", "insert_text")
+            ):
                 raise AssertionError(f"PDF generation call {node.attr} in {path}")
             if isinstance(node, ast.FunctionDef):
                 assert "sample_syllabus" not in node.name, path

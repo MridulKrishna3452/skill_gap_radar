@@ -1,4 +1,4 @@
-# SkillRadar AI 2.0 — Development Roadmap
+﻿# SkillRadar AI 2.0 â€” Development Roadmap
 
 **This file is the single source of truth for project progress.** Update it whenever progress
 changes. A phase is complete only when every item in its *Completion criteria* is checked and
@@ -10,19 +10,21 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 
 | Phase | Name | Status | Depends on |
 |---|---|---|---|
-| 0 | Infrastructure and project setup | ✅ Complete (2026-11-18) | — |
-| 1 | Stabilize existing V1 functionality | ✅ Complete (2026-11-21) | 0 |
-| 2 | Authentication and student profiles | ✅ Complete (2026-11-21) | 0, 1 |
-| 3 | Resume intelligence and semantic job matching | 🟡 In progress (started 2026-11-23) — Candidate B (60/20/10/10) achieves nDCG@10 = 0.8267 on independent set matching_v3, decisively beating all baselines (semantic 0.630, random 0.548, skills 0.518); 5 of 6 criteria met; open: phase gate checklist (PR review and merge, CI run) | 1, 2 |
-| 4 | Personalized learning roadmaps | ⚪ Not started | 1, 2, 3 |
-| 5 | Demand forecasting and RAG career assistant | ⚪ Not started | 1, 3, 4 |
-| 6 | Next.js frontend and complete integration | ⚪ Not started | 2, 3, 4, 5 |
-| 7 | Testing, security and deployment | ⚪ Not started | 0–6 |
+| 0 | Infrastructure and project setup | âœ… Complete (2026-11-18) | â€” |
+| 1 | Stabilize existing V1 functionality | âœ… Complete (2026-11-21) | 0 |
+| 2 | Authentication and student profiles | âœ… Complete (2026-11-21) | 0, 1 |
+| 3 | Resume intelligence and semantic job matching | âœ… Complete (2026-12-01; PR #6 merged, three checks passed; Candidate B nDCG@10 = 0.8267) | 1, 2 |
+| 4 | Cowork: evidence-grounded resume improvement | In progress: Milestones 1-5 implemented; latest local gates passed (442 backend tests, 15 frontend tests, lint, type checks, build, Ruff, Mypy, isolated E2E, responsive axe); remote CI/manual reviews remain | 1, 2, 3 |
+| 5 | Personalized learning roadmaps | âšª Not started | 1, 2, 3, 4 |
+| 6 | Demand forecasting and RAG career assistant | âšª Not started | 1, 3, 4, 5 |
+| 7 | Next.js frontend and complete integration | âšª Not started (reusable frontend foundation begins in Phase 4) | 2, 3, 4, 5, 6 |
+| 8 | Testing, security and deployment | âšª Not started | 0â€“7 |
 
-Legend: ⚪ Not started · 🔵 Approved, not started · 🟡 In progress · ✅ Complete
+Legend: âšª Not started Â· ðŸ”µ Approved, not started Â· ðŸŸ¡ In progress Â· âœ… Complete
 
-Phases run strictly in order. Each phase starts only after the previous one is ✅ and the
-project owner has approved starting it.
+Phases run strictly in order. Each implementation phase starts only after the previous one is
+âœ… and the project owner has approved starting it. Phase 4 Milestone 1 documented architecture;
+implementation began after the owner's approval.
 
 ## Standards that apply to every phase
 
@@ -43,7 +45,7 @@ project owner has approved starting it.
 - **Preserve functionality.** Nothing that works is removed without a written reason in this
   file or in `docs/decisions.md`.
 
-## Phase gate checklist (run before marking any phase ✅)
+## Phase gate checklist (run before marking any phase âœ…)
 
 1. All completion criteria for the phase are checked, with evidence (test names, commands, URLs).
 2. `ruff check .`, `ruff format --check .` and `mypy app` pass in `apps/api`.
@@ -54,7 +56,7 @@ project owner has approved starting it.
 
 ---
 
-## Phase 0 — Infrastructure and project setup
+## Phase 0 â€” Infrastructure and project setup
 
 **Objective.** A clean, reproducible foundation that every later phase builds on: monorepo,
 local stack, database migrations, background workers and CI.
@@ -91,7 +93,7 @@ local stack, database migrations, background workers and CI.
       (database ok, redis ok); all services healthy, `migrate` exits 0. *(2026-11-18)*
 - [x] Integration tests pass (`RUN_INTEGRATION=1 pytest`) against the Compose services:
       23 passed (20 unit + 3 integration). *(2026-11-18)*
-- [x] Alembic upgrade → downgrade → upgrade verified against a real database; ends at
+- [x] Alembic upgrade â†’ downgrade â†’ upgrade verified against a real database; ends at
       `0001 (head)`; Postgres 17.12 with `vector` 0.8.7 and `pg_trgm` 1.6. *(2026-11-16)*
 - [x] Worker processes `system.ping` from the running stack (task received and succeeded
       in worker logs). *(2026-11-18)*
@@ -114,7 +116,7 @@ local stack, database migrations, background workers and CI.
 
 ---
 
-## Phase 1 — Stabilize existing V1 functionality
+## Phase 1 â€” Stabilize existing V1 functionality
 
 **Objective.** Bring every v1 capability into the 2.0 backend, working correctly on real data:
 ingestion, skill extraction, curriculum parsing, gap analysis, trends and recommendations. This
@@ -131,7 +133,7 @@ is where v1's bugs are fixed and its mock data is replaced, without losing any f
   ambiguous aliases (e.g. "react", "lambda", "go"), required vs nice-to-have detection,
   calibrated confidence, evidence spans. Runs as Celery tasks.
 - **Curriculum:** upload real syllabus PDFs; per-unit parsing (v1 regex parser as one
-  strategy, plus layout-aware fallback); unit-to-skill mapping; graded coverage 0–1; no
+  strategy, plus layout-aware fallback); unit-to-skill mapping; graded coverage 0â€“1; no
   duplicate rows on re-upload.
 - **Gap analysis:** role-weighted gap from recent demand share, per program and role; fixes
   v1's biased coverage % (sorted by gap before taking the top 20).
@@ -153,17 +155,17 @@ labelled extraction evaluation set in `data/eval_sets/`.
 - Unit: normalizers (ported v1 tests), alias disambiguation, gap math with hand-computed
   expected values, coverage grading, trend share calculation.
 - Integration: ingestion run end to end with a mocked Adzuna response; dedup on re-run;
-  curriculum upload → parsed units → coverage; endpoints with pagination and filters.
+  curriculum upload â†’ parsed units â†’ coverage; endpoints with pagination and filters.
 - ML evaluation: extraction precision / recall / F1 on the labelled set, reported and gated in CI
   at a threshold agreed when the baseline is measured.
-  *Agreed 2026-11-21: F1 ≥ 0.89, gated locally (the set is private); measured 0.925.*
+  *Agreed 2026-11-21: F1 â‰¥ 0.89, gated locally (the set is private); measured 0.925.*
 - Regression tests for each v1 bug listed in `legacy/NOTICE.md`.
 
 **Completion criteria**
 - [x] Every v1 feature in `docs/v1-parity.md` has a working, tested 2.0 equivalent.
       *Met for the Phase 1 scope: every data, analytics and API feature is done and tested
       (test names in the parity doc). Two v1 features are scheduled later by this roadmap: the
-      resume analyser (Phase 3) and the Dash pages (Phase 6; their data is served by Phase 1
+      resume analyser (Phase 3) and the Dash pages (Phase 7; their data is served by Phase 1
       endpoints). Owner confirmed this reading on 2026-11-20.*
 - [x] At least one real data source ingests successfully; no synthetic records in analytics.
       *Adzuna (India), 2026-11-18: 10 runs via `POST /ingestion/runs` (9 role searches, last 90
@@ -177,7 +179,7 @@ labelled extraction evaluation set in `data/eval_sets/`.
       `test_curriculum_upload_parse_and_no_duplicates`. (2026-11-18)*
 - [x] Extraction F1 measured on a labelled set of at least 100 postings and recorded here.
       *Measured 2026-11-21 on `extraction_v1.jsonl`: 120 real Adzuna postings, 210 labels over 65
-      skills, 44 records with no labels, sha256 `e1da2b1d…78d5d5a8`, reviewed by the owner (MK).
+      skills, 44 records with no labels, sha256 `e1da2b1dâ€¦78d5d5a8`, reviewed by the owner (MK).
       The file is git-ignored because it contains Adzuna text. All 120 records were evaluated
       and none skipped; records with no labels count every prediction as a false positive.
       Extractor `2.1+449ecffeb7`. **Micro precision 0.908, recall 0.943, F1 0.925** (TP 198,
@@ -205,12 +207,12 @@ labelled extraction evaluation set in `data/eval_sets/`.
       and `alembic check` shows no drift. (3) 204 tests pass with `RUN_INTEGRATION=1` (182 unit,
       22 integration). (4) CI is green on the closing commit: PR run 44910055396 and `main` push
       run 44912030930, with all 3 jobs (lint/types/tests, secret scan, Docker build) successful.
-      (5) Compose stack healthy, `/api/v1/health/ready` → 200. (6) This file is updated.
+      (5) Compose stack healthy, `/api/v1/health/ready` â†’ 200. (6) This file is updated.
       **F1 gate** (threshold 0.89, run locally; the labelled set is private): on `7bcfd98`, at
       2026-11-21 14:06 UTC, `python -m app.cli eval-extraction --path
       ../../data/eval_sets/extraction_v1.jsonl --min-f1 0.89` gave **F1 0.9252** (P 0.9083,
       R 0.9429; 120 postings, none skipped; extractor `2.1+449ecffeb7`; ground truth sha256
-      `e1da2b1d…78d5d5a8`), exit code 0. **Privacy check:** across the whole history of
+      `e1da2b1dâ€¦78d5d5a8`), exit code 0. **Privacy check:** across the whole history of
       `origin/main`, no tracked dataset, draft, labelling page, PDF or `.env`; none of the 3
       credential values in `.env`; and no 60-character fragment of any of the 2,151 stored
       posting descriptions.*
@@ -226,10 +228,10 @@ labelled extraction evaluation set in `data/eval_sets/`.
   stored monthly demand equals a direct recount (424 rows, 0 mismatches); live re-fetch of a
   real page gave 50 duplicates, 0 inserts. **Data issue (not fixed, documented):** 9 postings
   have `posted_at` up to 4 h 32 min after we ingested them; consistent with Adzuna India
-  sending IST times marked as UTC (≤ 5 h 30 min shift). Unconfirmed, so timestamps are stored
+  sending IST times marked as UTC (â‰¤ 5 h 30 min shift). Unconfirmed, so timestamps are stored
   as received.
-- *Extraction on real data:* **Issue found and fixed:** Adzuna snippets end in "…", so cut-off
-  words were matched as other skills ("CI/C…" → C, "R…" → R, "Java…" could be JavaScript).
+- *Extraction on real data:* **Issue found and fixed:** Adzuna snippets end in "â€¦", so cut-off
+  words were matched as other skills ("CI/Câ€¦" â†’ C, "Râ€¦" â†’ R, "Javaâ€¦" could be JavaScript).
   Matches cut off by an ellipsis are now dropped when the alias is the start of another
   skill's alias. Extractor bumped to 2.1 (code version now part of the version string) and all
   2,151 postings re-extracted. Other doubtful matches seen in a spot check (Oracle the company
@@ -241,7 +243,7 @@ labelled extraction evaluation set in `data/eval_sets/`.
   outstanding.
 - *Real syllabus (2026-11-20):* Pondicherry University, B.Tech Computer Science and Engineering
   (affiliated colleges), curriculum 2023-24 revised 01-10-2024, a public PDF from
-  `pondiuni.edu.in` (212 pages, 1,040,114 bytes, SHA-256 `e0337788…d2bb83`; not committed,
+  `pondiuni.edu.in` (212 pages, 1,040,114 bytes, SHA-256 `e0337788â€¦d2bb83`; not committed,
   it is the university's document). Uploaded through `POST /programs/{id}/curriculum`, parsed
   by the worker. **Two parser bugs found and fixed:** (1) two-digit course codes (`CSH01`,
   `CSM03`) were not recognised, so 10 honours/minor courses were merged into the preceding
@@ -250,12 +252,12 @@ labelled extraction evaluation set in `data/eval_sets/`.
   Approach" under Web Technology). After the fixes, all 79 courses with units are parsed, 5
   units each (395 units); the other 20 headings are 18 labs and 2 capstone projects, which
   have no units in the PDF. Re-uploading the same file returns HTTP 200 and creates nothing.
-  **Coverage audit:** all 200 unit–skill matches were read against their evidence. Clear false
+  **Coverage audit:** all 200 unitâ€“skill matches were read against their evidence. Clear false
   positives fixed in the taxonomy: "ruby" lasers, "Bootstrap Loader", "electronic/engineering
   system design" (ruby, bootstrap and "system design" now need context; 30 postings were
   affected, provisional F1 unchanged). Left and documented: "File system design" (OS course)
   still read as System Design; "Web Services" in "Google Web Services" read as REST; "Red Hat"
-  the company read as Linux. 196 matches remain. **Results** (window Jun–Nov 2026, 2,109
+  the company read as Linux. 196 matches remain. **Results** (window Junâ€“Nov 2026, 2,109
   postings): weighted coverage 0.344, top-20 coverage 0.395 (12 of 20 covered), gap index
   0.656. Largest gaps: DevOps, React, ETL, CI/CD, Angular, Generative AI. By role, gap index
   ranges 0.42 (ML engineer) to 0.77 (DevOps engineer); 5 roles flagged `low_sample`.
@@ -279,7 +281,7 @@ labelled extraction evaluation set in `data/eval_sets/`.
 
 ---
 
-## Phase 2 — Authentication and student profiles
+## Phase 2 â€” Authentication and student profiles
 
 **Objective.** Secure multi-user access with role-based permissions, and student profiles that
 later phases personalise against.
@@ -306,7 +308,7 @@ audit log migrations, permission dependencies, `docs/security.md` (auth design).
 **Testing requirements**
 - Unit: password hashing, token creation and expiry, refresh rotation and reuse detection,
   permission checks per role.
-- Integration: full register → login → refresh → logout flow; expired and tampered tokens
+- Integration: full register â†’ login â†’ refresh â†’ logout flow; expired and tampered tokens
   rejected; every protected endpoint returns 401 without a token and 403 for the wrong role
   (a parametrised test over the route table); rate limit and lockout triggers.
 
@@ -320,12 +322,12 @@ audit log migrations, permission dependencies, `docs/security.md` (auth design).
       `auth.refresh_reuse` audit entry. The smoke-test accounts were deleted afterwards.*
 - [x] Every non-public endpoint is covered by the 401/403 parametrised test.
       *`tests/integration/test_access.py`: an access rule for all 50 operations, read from the
-      OpenAPI schema (fails on any unlisted route). The 30 protected operations get no token → 401,
-      wrong role → 403, right role → allowed. Checked by mutation: removing the admin guard from
+      OpenAPI schema (fails on any unlisted route). The 30 protected operations get no token â†’ 401,
+      wrong role â†’ 403, right role â†’ allowed. Checked by mutation: removing the admin guard from
       ingestion makes the test fail.*
 - [x] Profiles and user skills CRUD work with validation.
       *`test_profile_crud_and_validation` (program/university mismatch, unknown role, year
-      range, unknown field, unknown program → 422; non-students 403), `test_skills_inventory`
+      range, unknown field, unknown program â†’ 422; non-students 403), `test_skills_inventory`
       (duplicate 409, unknown slug and proficiency out of range 422, update, delete, 404).*
 - [x] No password, token or secret appears in logs (test asserts this).
       *`test_no_password_token_or_secret_in_logs` checks raw records and printed output;
@@ -343,15 +345,15 @@ audit log migrations, permission dependencies, `docs/security.md` (auth design).
       (3) 256 tests pass with `RUN_INTEGRATION=1` (215 unit, 41 integration).
       (4) CI is green: PR run 44923254876 and `main` push run 44923736829, with all 3 jobs
       (lint/types/tests, secret scan, Docker build) successful.
-      (5) Compose rebuilt from `main` and healthy; `/api/v1/health/ready` → 200.
+      (5) Compose rebuilt from `main` and healthy; `/api/v1/health/ready` â†’ 200.
       (6) This file is updated.
       **Migrations:** dev database at `0003 (head)`. Round trip on the test database:
-      0003→0002→0003, then base→0003.
+      0003â†’0002â†’0003, then baseâ†’0003.
       **Live auth check** against the stack built from `main`:
       - CLI admin creation, student registration and login (cookie `HttpOnly; Secure;
         SameSite=Strict; Path=/api/v1/auth`);
       - profile PUT 200 and skill add 201;
-      - student → admin route 403, student → curriculum upload 403;
+      - student â†’ admin route 403, student â†’ curriculum upload 403;
       - anonymous gap 401, student gap 200;
       - refresh 200, and replaying the rotated cookie 401;
       - account deletion 204, then `/me` 401;
@@ -363,7 +365,7 @@ audit log migrations, permission dependencies, `docs/security.md` (auth design).
 
 ---
 
-## Phase 3 — Resume intelligence and semantic job matching
+## Phase 3 â€” Resume intelligence and semantic job matching
 
 **Objective.** Analyse a student's resume against the real market and match them to real jobs
 with explainable scores.
@@ -389,17 +391,17 @@ with explainable scores.
 **Testing requirements**
 - Unit: upload validation (oversized, wrong type, renamed non-PDF), section parser, ATS rules,
   scoring formula.
-- Integration: upload → parse → analysis end to end; matching returns ranked results with
+- Integration: upload â†’ parse â†’ analysis end to end; matching returns ranked results with
   explanations; LLM client mocked, including its failure path.
 - ML evaluation: matching nDCG@10 on the labelled relevance set, recorded and gated.
 
 **Completion criteria**
 - [x] Malicious or oversized uploads are rejected; parsing never runs in the API process.
-      *2026-11-23. In the API: over 5 MB → 413; empty, wrong extension, renamed executable,
-      or signature not matching the extension → 422 (`test_bad_uploads_are_rejected`,
+      *2026-11-23. In the API: over 5 MB â†’ 413; empty, wrong extension, renamed executable,
+      or signature not matching the extension â†’ 422 (`test_bad_uploads_are_rejected`,
       `test_docx_and_rejected_uploads`). In the worker: zip bomb (60 MB expanding from under
       200 KB), XML with a DOCTYPE, a ZIP that is not a Word file, PDFs over the page limit,
-      password-protected and unreadable PDFs → failed with a reason. The parse timeout is
+      password-protected and unreadable PDFs â†’ failed with a reason. The parse timeout is
       90 s, with a 240 s hard Celery limit. `test_upload_analyse_and_read` disables every
       parser during the upload request to show the API never parses.*
 - [x] Resume analysis works on at least 5 real (anonymised) resumes.
@@ -438,8 +440,8 @@ with explainable scores.
         skill-overlap score saturation on thin postings and internship students classed as mid.
       - **Ranking Fixes Applied (2026-11-23):** Skill overlap shrunk toward 0.5 by a 2-skill prior,
         unknown levels scored neutral, students with internships classed entry-level.
-        Condensed diagnostic on v1 labels: 0.446 → 0.687.
-      - **Independent Evaluation `matching_v2` (2026-11-27):** 134 postings across r1–r5,
+        Condensed diagnostic on v1 labels: 0.446 â†’ 0.687.
+      - **Independent Evaluation `matching_v2` (2026-11-27):** 134 postings across r1â€“r5,
         fully blind human-graded by owner (MK) on 2026-11-24. Result with 45/35/10/10:
         nDCG@10 = 0.6215 (r1 0.5647, r2 0.6756, r3 0.5740, r4 0.4300, r5 0.8633). Outperformed
         random (0.5423) and skills (0.4059), but trailed semantic-only (0.6564) by 0.035.
@@ -448,30 +450,131 @@ with explainable scores.
         condensed nDCG (0.7318 vs 0.6868) while safeguarding technical profile differentiation.
         Owner approved Candidate B as frozen configuration.
       - **Independent Evaluation `matching_v3` (Candidate B, 2026-11-29):** 136 postings across
-        r1–r5 (109 in prior sets, 27 new), fully blind human-graded by owner (MK) on 2026-11-28.
+        r1â€“r5 (109 in prior sets, 27 new), fully blind human-graded by owner (MK) on 2026-11-28.
         **Candidate B nDCG@10 = 0.8267** (r1 0.8781, r2 0.8921, r3 0.8507, r4 0.8316, r5 0.6810).
         Baselines on the exact same dataset: semantic-only **0.6304**, random **0.5482**,
         skill-overlap **0.5185**.
       - Candidate B beats the semantic-only baseline by **+0.1963 (+31.1%)**, the random
         baseline by **+0.2785 (+50.8%)**, and outperforms all three baselines on every individual
-        resume query (r1–r5). All 136 labels validated; report recorded in
+        resume query (r1â€“r5). All 136 labels validated; report recorded in
         `data/eval_sets/matching_v3.report.json`. Criterion met and checked.*
 - [x] LLM feedback degrades gracefully when the API is unavailable.
-      *Tested with a mocked client: no key → `not_configured`; timeout, connection error,
-      500 → `api_error`/`timeout`; refusal → `refused`; malformed reply → `invalid_response`.
+      *Tested with a mocked client: no key â†’ `not_configured`; timeout, connection error,
+      500 â†’ `api_error`/`timeout`; refusal â†’ `refused`; malformed reply â†’ `invalid_response`.
       In every case the analysis, ATS score and matching still work
       (`test_feedback_degrades_gracefully`, `test_feedback_api_failures`,
       `test_feedback_with_a_mocked_claude_client`). No real Claude call has been made: there
       is no key yet (owner decision).*
-- [ ] Phase gate checklist passed.
-      *2026-11-29 local verification: 5 of 6 completion criteria checked; ruff, format, mypy (strict)
-      and `alembic check` clean; 359 tests pass with `RUN_INTEGRATION=1` (308 unit, 51 integration);
-      migrations 0004 and 0005 round-trip; Compose stack healthy; Candidate B nDCG@10 = 0.8267.
-      Open to close Phase 3: owner review of PR, merge to main, and green CI run.*
+- [x] Phase gate checklist passed.
+      *Local verification on 2026-11-29: ruff, format, mypy (strict) and `alembic check` clean;
+      359 tests pass with `RUN_INTEGRATION=1` (308 unit, 51 integration); migrations 0004 and
+      0005 round-trip; Compose stack healthy; Candidate B nDCG@10 = 0.8267. Closed 2026-12-01:
+      PR #6 merged to `main` as `4189172`; GitHub reported three checks passed.*
 
 ---
 
-## Phase 4 — Personalized learning roadmaps
+## Phase 4 â€” Cowork: evidence-grounded resume improvement
+
+**Objective.** Help students improve a resume for one stored job posting without inventing
+claims, changing the uploaded original, or applying edits without the student's review.
+
+**Features and approved architecture**
+- Choose an owned parsed resume or upload through the existing Phase 3 flow; choose a job from
+  stored postings. Compare using existing resume analysis, posting-skill evidence and matching
+  services.
+- Deterministic green/yellow/red annotations with exact ranges; add page spans for text-layer
+  PDFs. OCR page boxes are reused; DOCX page numbers remain unavailable unless rendered.
+- Suggestions must cite source resume spans or explicit user-confirmed facts. Missing requirements
+  are shown as gaps or questions, never rewritten as user qualifications.
+- Explicit, session-scoped consent is required before selected, contact-masked excerpts are sent
+  to Anthropic. Without consent/key, deterministic comparison remains usable.
+- Individual pending/accepted/rejected/edited lifecycle, immutable versions, guarded text ranges,
+  overlap/stale-offset conflicts, before/after diff and undo by creating a new version.
+- Reusable Next.js App Router foundation begins here: shared shell, design system, auth, typed API
+  client and Cowork route. Phases 5â€“7 extend this foundation; they do not start a second frontend.
+- Reflowed professional PDF export from a selected version using PyMuPDF. The original upload is
+  preserved until explicit user deletion; exact recreation of arbitrary source layouts is out of
+  scope.
+
+**Dependencies.** Phases 1â€“3 (stored jobs, authentication, resume analysis, extraction and
+matching). Existing FastAPI, Postgres, Redis/Celery and PyMuPDF are reused.
+
+**Deliverables.** `docs/cowork.md` architecture contract; migrations `0006` and `0007`; Cowork models,
+services, schemas, routes and worker tasks; `apps/web` foundation and workspace; PDF export; tests,
+security documentation and CI integration.
+
+**Milestones and acceptance criteria**
+1. [x] **Architecture and contracts (planning only).** Phase sequence, API contracts, schema and
+   relationships, ownership, explicit AI consent, evidence validation, reusable frontend
+   architecture, and acceptance criteria for all remaining milestones documented. No application
+   code or migration created. Implementation began after the owner's approval.
+2. [x] **Backend foundation and deterministic comparison.** Add migration/models, owner-scoped
+   session and consent APIs, job-source hash/requirement snapshots, initial immutable resume text
+   version, worker processing and green/yellow/red evidence annotations. Accept when only an owned
+   parsed resume can start a session, job IDs are validated, every highlight quote equals its
+   code-point range, missing requirements have no resume range, consent defaults off, resume
+   deletion cascades Cowork data, and migration/test/lint/type checks pass.
+3. [x] **Reusable frontend foundation and consent-gated suggestions (implemented).**
+   Add the Next.js shell, rotating-cookie auth/client, Cowork setup/workspace, resume and job
+   libraries, consent-gated Anthropic worker, output schema and conservative factual validation.
+   Accept when future Phase 5â€“7 surfaces reuse the shell; no excerpt is sent without valid
+   consent; each saved rewrite cites an exact source range; unsupported factual tokens are
+   rejected; and keyless, revoked-consent, timeout and malformed-response paths preserve the
+   deterministic comparison.
+4. [x] **Editor, lifecycle and history (implemented for review).** Individual accept/reject/edit
+   actions enforce expected-version checks, exact anchored text/hash validation, evidence-grounded
+   replacements, overlap/stale conflict handling and serialized concurrent updates. Accepted and
+   edited suggestions create immutable child versions with actor/time metadata; rejection changes
+   only lifecycle history. Version listing, selected-version text inspection, Unicode-safe diff and
+   restore-as-new-version are available. API integration and frontend interaction tests cover these
+   paths; conflicts return `409` and undo preserves the old versions.
+5. [x] **Professional PDF export (implemented).** Generate an on-demand, selectable-text PDF
+   from the current immutable version using a professional ATS-friendly reflowed layout. API and
+   frontend export paths validate current version and ownership; export tests cover included and
+   excluded suggestion states, multi-page text, Unicode, stale/invalid versions, isolation and
+   source preservation.
+6. [ ] **End-to-end release gate.** Local verification completed 2026-12-05: fresh full backend `RUN_INTEGRATION=1 pytest -q` passed **442 tests** (155.15 s). Separately, the Phase 3 OCR suite passed **28 tests**, Cowork unit suites passed **50 tests**, and Cowork integration passed **24 tests** on isolated PostgreSQL/Redis. Frontend verification passed **15 Vitest tests**, ESLint, TypeScript and production build. Ruff check/format and Mypy (94 files) passed. The isolated synthetic browser flow previously passed upload/parse, comparison, consent, suggestion lifecycle, version history/diff/restore and export checks, plus axe WCAG 2.0/2.1 A/AA scans and overflow checks at 390/768/1280 px; it does not replace manual screen-reader/device or broader visual contrast review. OpenAPI and generated frontend API types match the backend schema. A Gitleaks v8.24.2 scan of an isolated snapshot of 91 changed/untracked Git-visible files found no findings; it used `--no-git`, excluded ignored local configuration and caches, and did not scan Git history. No live Anthropic request was made. Remaining acceptance: run remote CI after approved branch publication, conduct manual accessibility review, and recognize lexical validation has no semantic-equivalence guarantee. Do not mark Phase 4 complete or production-ready until those review gates and CI evidence are verified.
+
+Cowork comparison quality was implemented and locally verified on 2026-12-04: the API derives
+an importance-weighted score from source-backed requirements and persisted classifications, with
+counts and unavailable reasons. It requires three distinct valid requirements and validated
+resume skill evidence. The workspace gives every requirement a visible explanation and its
+anchored resume/job evidence. The Phase 3 composite matcher and evaluation data are unchanged.
+
+**Phase 4 completion criteria**
+- [ ] Original uploaded bytes and parsed source remain unchanged unless the user explicitly
+      deletes the resume.
+- [x] Cowork score uses source-backed requirements, existing importance weights, persisted
+      supported/related/missing classifications, and returns no score when its documented
+      minimum-data rules are not met.
+- [x] Every requirement displays its classification, importance, deterministic explanation and
+      available anchored resume evidence plus job-source evidence; missing items do not receive
+      fabricated resume ranges or imply the candidate lacks the skill.
+- [ ] Every annotation and suggestion points to a validated version/range or explicitly confirmed
+      user fact; there are no unsupported AI-added claims.
+- [ ] Anthropic receives no resume excerpts without recorded session consent; unavailable AI does
+      not block deterministic analysis or manual editing.
+- [ ] Suggestion lifecycle, optimistic version checks, overlap detection, history and undo are
+      covered by tests.
+- [ ] Resume/session ownership is enforced for every endpoint, including diff, consent and export.
+- [ ] A professional PDF is generated from the selected version; the source upload is preserved.
+- [x] Backend and web local checks, migration application/Alembic check, and Docker configuration/builds pass.
+- [x] Isolated browser E2E covers the full synthetic-data workflow and source preservation; automated axe scans and keyboard sign-in/skip-link checks pass.
+- [ ] Remote CI, manual screen-reader/mobile review, broader contrast review, and adversarial evidence-validation assurance remain.
+
+### Cowork comparison-quality verification (2026-12-04)
+
+The score and per-requirement explanations are implemented and locally verified. Full backend
+suite: **441 passed**, including the Cowork API integration tests and Phase 1-3 matching tests.
+Frontend: **15 Vitest tests passed**, ESLint, TypeScript, and production build passed. Ruff check
+and format passed for changed Python files. Repository-wide Mypy reports one existing unused-ignore
+error in the previously modified `apps/api/app/services/resume/text.py:141`; it reports no Cowork
+typing errors. This does not close the release gate: remote CI and manual accessibility review
+remain outstanding.
+
+---
+
+## Phase 5 â€” Personalized learning roadmaps
 
 **Objective.** Turn a student's gaps into an ordered, trackable learning plan.
 
@@ -486,7 +589,7 @@ with explainable scores.
 - Student-level gap report (complements the program-level gap from Phase 1).
 
 **Dependencies.** Phase 1 (gap analysis, demand), Phase 2 (profiles, skills), Phase 3
-(resume-derived skills).
+(resume-derived skills), and the Phase 4 reusable web foundation for student-facing roadmap UI.
 
 **Deliverables.** Skill relations and resources schema, roadmap service, endpoints
 (`/me/roadmaps`, `/roadmap-items/{id}`, `/gaps/me`), admin review for mined relations.
@@ -494,7 +597,7 @@ with explainable scores.
 **Testing requirements**
 - Unit: topological ordering (including cycle handling), priority calculation, recalculation
   when skills change.
-- Integration: profile + resume → roadmap → mark items done → updated roadmap and gap.
+- Integration: profile + resume â†’ roadmap â†’ mark items done â†’ updated roadmap and gap.
 
 **Completion criteria**
 - [ ] Roadmap order always respects prerequisites (property-based or exhaustive test).
@@ -504,16 +607,16 @@ with explainable scores.
 
 ---
 
-## Phase 5 — Demand forecasting and RAG career assistant
+## Phase 6 â€” Demand forecasting and RAG career assistant
 
 **Objective.** Forecast skill demand honestly and give students a grounded AI assistant.
 
 **Features**
 - **Forecasting:** monthly demand share per skill (and per role); models compared by
-  rolling-origin backtest — seasonal naive, ETS (statsmodels), gradient boosting with lag
+  rolling-origin backtest â€” seasonal naive, ETS (statsmodels), gradient boosting with lag
   features; best model per skill by sMAPE; prediction intervals; forecasts stored with model
   name, version and backtest error; "insufficient data" shown when history is too short
-  (target ≥ 18 months).
+  (target â‰¥ 18 months).
 - **RAG assistant:**
   - Corpus: learning resources, curriculum units, job postings, platform documentation; chunked
     with embeddings and Postgres full-text vectors.
@@ -524,8 +627,8 @@ with explainable scores.
     instructions; per-user rate and token budgets; token usage logged.
 - Roadmap priorities incorporate forecast growth.
 
-**Dependencies.** Phase 1 (demand time series), Phase 3 (embeddings), Phase 4 (roadmaps the
-assistant can reference).
+**Dependencies.** Phase 1 (demand time series), Phase 3 (embeddings), Phase 5 (roadmaps the
+assistant can reference), and the Phase 4 reusable web foundation.
 
 **Deliverables.** Forecast training/scoring tasks, forecast endpoints, RAG indexing pipeline,
 assistant endpoints (sessions, streamed messages, history), evaluation sets for both.
@@ -547,10 +650,10 @@ assistant endpoints (sessions, streamed messages, history), evaluation sets for 
 
 ---
 
-## Phase 6 — Next.js frontend and complete integration
+## Phase 7 â€” Next.js frontend and complete integration
 
-**Objective.** A complete, polished web application on top of the finished API, replacing the
-v1 Dash UI.
+**Objective.** Extend the Phase 4 Next.js foundation into a complete, polished web application
+on top of the finished APIs, replacing the v1 Dash UI.
 
 **Features**
 - Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Recharts.
@@ -564,7 +667,8 @@ v1 Dash UI.
 - Loading, empty and error states for every view; responsive layout; accessibility (WCAG AA).
 - v1 Dash UI retired once `docs/v1-parity.md` shows full parity in the new UI.
 
-**Dependencies.** Phases 2–5 (all APIs in place).
+**Dependencies.** Phases 2â€“6 (all APIs in place); Phase 4 supplies the shared app shell, auth,
+design system and typed API foundation.
 
 **Deliverables.** `apps/web`, generated API client, CI job for the frontend, updated
 `docs/v1-parity.md`.
@@ -572,7 +676,7 @@ v1 Dash UI.
 **Testing requirements**
 - Component tests (Vitest + React Testing Library) for forms, charts and state handling.
 - Type check (`tsc`) and lint (ESLint) in CI.
-- End-to-end tests (Playwright): register → profile → upload resume → see gap → roadmap →
+- End-to-end tests (Playwright): register â†’ profile â†’ upload resume â†’ see gap â†’ roadmap â†’
   ask the assistant; faculty curriculum upload; admin ingestion trigger.
 - Accessibility checks (axe) on main pages.
 
@@ -585,12 +689,12 @@ v1 Dash UI.
 
 ---
 
-## Phase 7 — Testing, security and deployment
+## Phase 8 â€” Testing, security and deployment
 
 **Objective.** Production readiness: hardened, measured, deployed and documented.
 
 **Features**
-- Test coverage gates (backend ≥ 80% lines), load test of key endpoints (k6), slow-query review
+- Test coverage gates (backend â‰¥ 80% lines), load test of key endpoints (k6), slow-query review
   and indexes.
 - Security review: dependency audit (pip-audit, npm audit), container scan (Trivy), OWASP
   top-10 checklist, secrets in AWS Secrets Manager, HTTPS everywhere, proxy-header trust
@@ -603,7 +707,7 @@ v1 Dash UI.
 - Operations docs: runbook, backup/restore procedure, incident checklist; final architecture
   and API docs.
 
-**Dependencies.** Phases 0–6.
+**Dependencies.** Phases 0â€“7.
 
 **Deliverables.** `infra/terraform/`, deploy workflow, `docs/runbook.md`, `docs/security.md`
 update, load-test scripts and results, public demo URL.
@@ -628,20 +732,31 @@ update, load-test scripts and results, public demo URL.
 
 | Date | Change |
 |---|---|
-| 2026-11-16 | Roadmap created (Phases 0–7). Phase 0 build committed in `df10e63`; Docker verification pending. |
+| 2026-12-04 | Phase 4 comparison diagnosis found a Phase 3 PDF parsing gap: textless pages made from dense vector outlines were not OCRed. Fixed per-page detection and extraction metadata; blank and sparse vector pages remain skipped. Synthetic vector-text analysis now checks OCR recovery through sections, skill extraction and exact evidence offsets. Focused OCR/resume/extraction/matching unit tests: 133 passed, one unrelated pre-existing feedback assertion deselected; Ruff lint/format passed. Phase 1â€“3 evaluation data and expected results are unchanged. |
+| 2026-12-01 | Phase 3 closed: PR #6 merged to `main` as `4189172`; GitHub reported 3 checks passed. Candidate B nDCG@10 remains 0.8267. Phase 4 approved as Cowork; Phase 4 is the architecture/planning gate followed by implementation only after owner approval. Re-sequenced prior roadmap phases without dropping scope: learning roadmaps â†’ Phase 5, forecasting/RAG â†’ Phase 6, full Next.js integration â†’ Phase 7, testing/security/deployment â†’ Phase 8. The reusable Next.js foundation begins in Phase 4. |
+| 2026-11-16 | Roadmap created (Phases 0â€“7). Phase 0 build committed in `df10e63`; Docker verification pending. |
 | 2026-11-18 | Phase 0 verified locally: Compose stack healthy, migrations round trip, 23 tests pass, worker ping. Fixed host-port clash and Windows `localhost` delay. Only the CI run remains. |
 | 2026-11-18 | Phase 1 started on owner instruction. Built: migration `0002` (18 tables), taxonomy seed (110 skills / 467 aliases / 14 roles), Adzuna + file ingestion with run tracking and dedup, extraction v2, curriculum parser + graded coverage, demand series, gap (+ by role), trends, recommendations, 25 API paths, Celery tasks, CLI, `docs/schema.md`, `docs/v1-parity.md`. 169 tests pass (148 unit, 21 integration). 4 of 8 criteria met; remaining ones need the Adzuna key, a real syllabus, labelled postings and a CI run. |
 | 2026-11-18 | First real data: Adzuna key configured (in `.env` only), 2,151 real postings ingested and extracted. 5 of 8 Phase 1 criteria met. |
-| 2026-11-18 | PR #1 merged; CI green on `main` → **Phase 0 complete**. Post-merge verification of Phase 1: fixed model/migration index drift, truncated-word false matches (extractor 2.1, all postings re-extracted) and test isolation; documented Adzuna timestamp offset. 175 tests pass. F1 and real-syllabus checks still open. |
-| 2026-11-20 | Owner approved: parity reading (criterion ticked), a public syllabus, and a labelling process (Claude drafts blind, owner reviews). Real syllabus (Pondicherry University B.Tech CSE 2023-24) uploaded and parsed: fixed two parser bugs (two-digit course codes, reference lists read as content) and three ambiguous aliases (ruby, bootstrap, "system design"); all postings re-extracted, curriculum re-graded. Draft labels for 120 postings: provisional F1 0.955. 185 tests pass. 6 of 8 criteria met; open: owner label review → final F1 + CI threshold → phase gate. |
-| 2026-11-21 | Owner review feedback applied. Taxonomy 110 → 118 skills (test automation split from unit testing; manual, exploratory and regression testing; React Native; Tailwind CSS; Pega; Pega Smart Dispute), no slug removed. Role `software-development-manager` added (36 previously unclassified postings), `reclassify-roles` command. Labelling rules revised (company descriptions and role names in titles not labelled). Labelling page: review flags, explicit review marks, navigation, highlighting, JSONL restore; export keeps the same schema and records unreviewed rows; evaluator rejects duplicate ids. All postings re-extracted. Provisional F1 on the unreviewed draft 0.921 (stale draft labels; flagged for review). |
+| 2026-11-18 | PR #1 merged; CI green on `main` â†’ **Phase 0 complete**. Post-merge verification of Phase 1: fixed model/migration index drift, truncated-word false matches (extractor 2.1, all postings re-extracted) and test isolation; documented Adzuna timestamp offset. 175 tests pass. F1 and real-syllabus checks still open. |
+| 2026-11-20 | Owner approved: parity reading (criterion ticked), a public syllabus, and a labelling process (Claude drafts blind, owner reviews). Real syllabus (Pondicherry University B.Tech CSE 2023-24) uploaded and parsed: fixed two parser bugs (two-digit course codes, reference lists read as content) and three ambiguous aliases (ruby, bootstrap, "system design"); all postings re-extracted, curriculum re-graded. Draft labels for 120 postings: provisional F1 0.955. 185 tests pass. 6 of 8 criteria met; open: owner label review â†’ final F1 + CI threshold â†’ phase gate. |
+| 2026-11-21 | Owner review feedback applied. Taxonomy 110 â†’ 118 skills (test automation split from unit testing; manual, exploratory and regression testing; React Native; Tailwind CSS; Pega; Pega Smart Dispute), no slug removed. Role `software-development-manager` added (36 previously unclassified postings), `reclassify-roles` command. Labelling rules revised (company descriptions and role names in titles not labelled). Labelling page: review flags, explicit review marks, navigation, highlighting, JSONL restore; export keeps the same schema and records unreviewed rows; evaluator rejects duplicate ids. All postings re-extracted. Provisional F1 on the unreviewed draft 0.921 (stale draft labels; flagged for review). |
 | 2026-11-21 | Owner delivered the reviewed ground truth (`extraction_v1.jsonl`, 120 postings, git-ignored). Evaluated with no records skipped: micro P 0.908 / R 0.943 / **F1 0.925** (95 % CI 0.893 to 0.953), macro F1 0.812 (all skills) / 0.912 (labelled skills). Pipeline cross-check: identical predictions for all 120. 17 of 32 errors come from labels that predate the 2026-11-21 skills. Report: `reports/extraction_v1_eval.md`. Evaluator gained per-skill and macro metrics. F1 criterion ticked; 7 of 8 criteria met. The 8th, the phase gate, is open: CI threshold agreement and a green CI run. |
 | 2026-11-21 | Owner decisions: F1 gate threshold 0.89, run locally before each phase closes (labelled set stays private); optional changes deferred. Local gate passed (F1 0.9252). Phase 1 PR opened for review; Phase 1 is not complete until it is reviewed, merged and CI is green. |
-| 2026-11-21 | PR #2 merged (`7bcfd98`). Post-merge verification: CI green on PR and `main` (runs 44910055396, 44912030930); local F1 gate passed (0.9252 ≥ 0.89); 204 tests and all static checks pass; stack healthy; no private data or secrets in history. **Phase 1 complete.** Phase 2 needs the owner's approval to start. |
+| 2026-11-21 | PR #2 merged (`7bcfd98`). Post-merge verification: CI green on PR and `main` (runs 44910055396, 44912030930); local F1 gate passed (0.9252 â‰¥ 0.89); 204 tests and all static checks pass; stack healthy; no private data or secrets in history. **Phase 1 complete.** Phase 2 needs the owner's approval to start. |
 | 2026-11-21 | **Phase 2 started** on the owner's instruction, with the proposal's recommended defaults (docs/decisions.md). Built: migration `0003` (6 tables); argon2id passwords, JWT access tokens and rotating refresh cookies with reuse detection; lockout and Redis rate limits; roles plus faculty program assignments; access rules on all 50 operations (21 new); profiles, skills inventory, account deletion, audit log, log redaction; a `create-user` CLI and `docs/security.md`. 256 tests pass. 6 of 7 criteria met; the phase gate awaits CI and review. |
-| 2026-11-21 | PR #4 merged (`0039bf7`). Post-merge verification: CI green on the PR and on `main` (runs 44923254876, 44923736829); 256 tests and all static checks pass; migration round trip on the test database; live auth check against the stack built from `main`; local F1 gate passed (0.9252 ≥ 0.89). **Phase 2 complete.** Phase 3 needs the owner's approval to start. |
+| 2026-11-21 | PR #4 merged (`0039bf7`). Post-merge verification: CI green on the PR and on `main` (runs 44923254876, 44923736829); 256 tests and all static checks pass; migration round trip on the test database; live auth check against the stack built from `main`; local F1 gate passed (0.9252 â‰¥ 0.89). **Phase 2 complete.** Phase 3 needs the owner's approval to start. |
 | 2026-11-23 | **Phase 3 started** on the owner's instruction. Decisions: owner provides 5+ real resumes; relevance labels drafted by Claude and reviewed by the owner; no Anthropic key yet (graceful degradation); fastembed/ONNX instead of sentence-transformers (same model). Built: migration `0004`, hardened PDF/DOCX upload with worker-only parsing, section/contact/skill analysis with exact offsets, 8 deterministic ATS checks, grounded Claude feedback, posting and resume embeddings with an HNSW index, explainable matching, nDCG tooling and a grading page. Fixed during verification: an ATS bullet-detection flaw and country-level locations scored as mismatches (33 % of postings). 313 tests pass. 3 of 6 criteria met. |
 | 2026-11-23 | All 5 owner resumes were image-only PDFs, so OCR was added (owner-approved): RapidOCR 3.10 on ONNX Runtime, image pages only, offsets and page boxes per OCR line, a quality gate (approved 200 chars / 0.80 confidence / 30 % of lines below 0.70, plus a 12 px text-height rule added after a 40 DPI scan passed with wrong text), and no partial data on failure (migration `0005`). Fixed on real resumes: headings joined with their row, headings without spaces, a phone run into the email, missing heading variants, and an unreadable model cache in Docker. All 5 resumes analysed (confidence 0.978-0.990, ATS 55-95). 339 tests pass. 4 of 6 criteria met. |
 | 2026-11-23 | Matching relevance set reviewed by the owner (121 postings, 5 resumes, 4 draft grades changed). **nDCG@10 = 0.446** (0.328-0.530 per resume). Baselines: semantic only 0.627, random 0.501. Issues: the skill-overlap score saturates on postings with few skills, and students with internships are classed mid level. Fixes proposed, not applied. The criterion stays unticked until they are fixed and re-evaluated (owner chose option b). No gate set. Still 4 of 6 criteria met. |
-| 2026-11-23 | Ranking fixes applied (owner-approved): skill overlap shrunk toward neutral by a prior of two required skills; postings of unknown level score neutral; graduation year from the profile or the resume's education section (ongoing degree = studying); internships alone make a student entry level (`services/resume/experience.py`). Weights and labels unchanged. All 5 resumes now entry level (were mid). Condensed-list nDCG@10 0.446 → 0.687 (each resume up 0.05-0.43; above semantic-only 0.627 and random 0.501). The standard protocol gives 0.449, biased by 24 ungraded postings now in the top 10. 359 tests pass. The criterion stays unticked until the new postings are graded and a gate is set. Still 4 of 6 criteria met. |
+| 2026-11-23 | Ranking fixes applied (owner-approved): skill overlap shrunk toward neutral by a prior of two required skills; postings of unknown level score neutral; graduation year from the profile or the resume's education section (ongoing degree = studying); internships alone make a student entry level (`services/resume/experience.py`). Weights and labels unchanged. All 5 resumes now entry level (were mid). Condensed-list nDCG@10 0.446 â†’ 0.687 (each resume up 0.05-0.43; above semantic-only 0.627 and random 0.501). The standard protocol gives 0.449, biased by 24 ungraded postings now in the top 10. 359 tests pass. The criterion stays unticked until the new postings are graded and a gate is set. Still 4 of 6 criteria met. |
 | 2026-11-23 | Independent evaluation preparation started (owner's request): fresh pools `matching_v2` from the updated ranking for the same 5 resumes, 134 postings (58 new, 76 also in v1), covering the updated, semantic-only and skill-score top 10s plus 5 random postings each. A human-only grading page with no drafts, scores, ranks or selection method, in title order. The v1 labels and reports are preserved by checksum. Validation passed. No score computed. Criterion unticked. Still 4 of 6 criteria met. |
+
+## Quality and change-separation audit update (2026-12-05)
+
+- API: full suite **442 passed**; separate Phase 3 OCR tests **28 passed**; separate Phase 4 Cowork unit/integration tests **50/24 passed**. Ruff check and format passed; Mypy passed for 94 source files. The audit removed one obsolete PyMuPDF `type: ignore` that Mypy had flagged as unused.
+- Web: **15 tests passed** across five files; ESLint, TypeScript and production build passed.
+- The isolated browser accessibility flow passed (one complete user journey) after correcting a test assumption about tab-order and waiting for async controls to re-enable. axe WCAG 2.0/2.1 A/AA and document-overflow scans passed at 390, 768 and 1280 px on login, setup, comparison and suggestions screens. The run covered keyboard sign-in, skip link, setup controls, export reachability, and keyboard activation of upload, compare, consent, suggestion review, version history/restore and PDF export.
+- Remote GitHub CI is not available for this local branch: it has no remote feature ref, the workflow has no manual dispatch trigger, and no GitHub authentication/connector is configured. The latest public run inspected is the successful `main` run for the common base commit from 2026-12-01; its jobs predate the current Cowork web/E2E workflow, so it is not Phase 4 evidence.
+- Human screen-reader and device review, complete manual keyboard traversal, and semantic evidence validation remain open. The release gate is not complete; do not call Phase 4 production-ready.
+- `docs/metrics.md` historical Phase 0-3 content was recovered directly from the `HEAD` blob. The Phase 0-3 prefix matches `HEAD` exactly and numeric tokens in all 122 historical metric-table rows compare equal to the pre-recovery working version. The preserved pre-recovery file and a hash-verified snapshot remain outside the repository; no ignored evaluation data was read or changed.

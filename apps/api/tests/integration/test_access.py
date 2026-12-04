@@ -53,6 +53,20 @@ ACCESS: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/resumes/{resume_id}"): STUDENT,
     ("DELETE", "/api/v1/resumes/{resume_id}"): STUDENT,
     ("POST", "/api/v1/resumes/{resume_id}/skills"): STUDENT,
+    # Cowork sessions and consent are private to the authenticated student/resume owner.
+    ("POST", "/api/v1/cowork/sessions"): STUDENT,
+    ("GET", "/api/v1/cowork/sessions"): STUDENT,
+    ("GET", "/api/v1/cowork/sessions/{session_id}"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/suggestions"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/suggestions/{suggestion_id}/accept"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/suggestions/{suggestion_id}/reject"): STUDENT,
+    ("PATCH", "/api/v1/cowork/sessions/{session_id}/suggestions/{suggestion_id}"): STUDENT,
+    ("GET", "/api/v1/cowork/sessions/{session_id}/versions"): STUDENT,
+    ("GET", "/api/v1/cowork/sessions/{session_id}/diff"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/undo"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/export"): STUDENT,
+    ("POST", "/api/v1/cowork/sessions/{session_id}/consent"): STUDENT,
+    ("DELETE", "/api/v1/cowork/sessions/{session_id}/consent"): STUDENT,
     # administration
     ("GET", "/api/v1/admin/users"): ADMIN,
     ("POST", "/api/v1/admin/users"): ADMIN,
@@ -157,6 +171,7 @@ def _url(path: str, ids: dict[str, Any], target_user: str) -> str:
         "program_id": str(ids["program_id"]),
         "document_id": str(ids["document_id"]),
         "resume_id": "00000000-0000-4000-8000-000000000000",
+        "session_id": "00000000-0000-4000-8000-000000000000",
     }
     for key, value in values.items():
         path = path.replace("{" + key + "}", value)

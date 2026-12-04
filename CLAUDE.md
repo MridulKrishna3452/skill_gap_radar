@@ -35,7 +35,7 @@ phase" in ROADMAP.md.
 
 ```
 apps/api/      FastAPI backend + Celery workers (Python 3.12)
-apps/web/      Next.js frontend (Phase 6)
+apps/web/      Next.js frontend foundation begins Phase 4; full integration in Phase 7
 packages/ml/   Shared ML code (when introduced)
 docs/          Decisions, schema, security and API docs
 legacy/        Frozen v1 — reference only; do not modify, do not import from it

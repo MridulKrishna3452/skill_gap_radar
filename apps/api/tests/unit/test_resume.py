@@ -212,7 +212,7 @@ class FakeClient:
 def _reply(payload: Any, stop: str = "end_turn") -> SimpleNamespace:
     text = payload if isinstance(payload, str) else json.dumps(payload)
     return SimpleNamespace(
-        model="claude-opus-5-5",
+        model="claude-sonnet-5",
         stop_reason=stop,
         content=[SimpleNamespace(type="text", text=text)],
     )
@@ -228,10 +228,10 @@ GOOD = {
 async def test_feedback_ok_and_grounded_request() -> None:
     client = FakeClient(_reply(GOOD))
     result = await feedback.generate(client, SETTINGS, INPUT)
-    assert result.status == "ok" and result.model == "claude-opus-5-5"
+    assert result.status == "ok" and result.model == "claude-sonnet-5"
     assert len(result.strengths) == feedback.MAX_ITEMS  # truncated
     call = client.calls[0]
-    assert call["model"] == "claude-opus-5-5"
+    assert call["model"] == "claude-sonnet-5"
     assert call["output_config"]["format"]["type"] == "json_schema"
     assert call["fallbacks"] == "default" and feedback.FALLBACK_BETA in call["betas"]
     prompt = call["messages"][0]["content"]
@@ -283,6 +283,16 @@ async def test_feedback_api_failures() -> None:
 
 def test_no_key_means_no_client() -> None:
     assert feedback.make_client(Settings(ENV="test", ANTHROPIC_API_KEY=SecretStr(""))) is None
+    assert (
+        feedback.make_client(
+            Settings(
+                ENV="test",
+                ANTHROPIC_API_KEY=SecretStr(""),
+                COWORK_AI_MOCK_SCENARIO="multiple",
+            )
+        )
+        is None
+    )
     assert feedback.make_client(SETTINGS) is not None
 
 

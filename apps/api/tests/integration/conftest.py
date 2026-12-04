@@ -78,7 +78,9 @@ def _no_embedding_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 TABLES = (
-    "posting_embeddings, resumes, "
+    "cowork_suggestion_events, cowork_suggestion_evidence, cowork_suggestions, "
+    "cowork_user_facts, cowork_annotations, cowork_requirements, cowork_consents, "
+    "cowork_versions, cowork_sessions, posting_embeddings, resumes, "
     "audit_log, refresh_tokens, user_skills, student_profiles, faculty_program_assignments, users, "
     "gap_reports, skill_demand_monthly, unit_skills, course_units, courses, "
     "curriculum_documents, programs, universities, posting_skills, job_postings, companies, "

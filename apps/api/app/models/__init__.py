@@ -1,6 +1,17 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
 from app.models.analytics import GapReport, SkillDemandMonthly
+from app.models.cowork import (
+    CoworkAnnotation,
+    CoworkConsent,
+    CoworkRequirement,
+    CoworkSession,
+    CoworkSuggestion,
+    CoworkSuggestionEvent,
+    CoworkSuggestionEvidence,
+    CoworkUserFact,
+    CoworkVersion,
+)
 from app.models.curriculum import (
     Course,
     CourseUnit,
@@ -26,6 +37,15 @@ __all__ = [
     "Company",
     "Course",
     "CourseUnit",
+    "CoworkAnnotation",
+    "CoworkConsent",
+    "CoworkRequirement",
+    "CoworkSession",
+    "CoworkSuggestion",
+    "CoworkSuggestionEvent",
+    "CoworkSuggestionEvidence",
+    "CoworkUserFact",
+    "CoworkVersion",
     "CurriculumDocument",
     "FacultyProgramAssignment",
     "GapReport",

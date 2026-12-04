@@ -174,7 +174,34 @@ predate 8 skills added the same day.
 | Candidate B vs baselines on `matching_v3` | +0.1963 (+31.1 %) over semantic-only, +0.2785 (+50.8 %) over random, +0.3082 (+59.4 %) over skills-only | 2026-11-29 |
 | Automated tests with Candidate B weights | **359** (308 unit, 51 integration); all pass with `RUN_INTEGRATION=1` | tests, 2026-11-29 |
 
-## Phases 4–7
+## Phase 4: Cowork
 
-Not started. Each phase adds its own section here when it starts, and its metrics are recorded as
-they are verified.
+| Metric | Value | Source / date |
+|---|---|---|
+| Cowork database migrations | `0006` session/data model and `0007` AI state; migration upgrade/downgrade/upgrade round-trip and Alembic check passed | Alembic, 2026-12-02 |
+| Cowork APIs | 13 owner-scoped session, consent, suggestion lifecycle, version history, diff, undo and PDF export operations | OpenAPI, 2026-12-03 |
+| Deterministic annotation classes | Green direct evidence, yellow inferred evidence, red unsupported requirement | Cowork integration tests, 2026-12-01 |
+| Cowork integration tests | **24 passed** | `tests/integration/test_cowork.py`, isolated test DB, 2026-12-05 |
+| Cowork PDF unit tests | **3 passed** | `tests/unit/test_cowork_pdf.py`, 2026-12-03 |
+| Web platform tests | **15 passed** across 5 test files | Vitest, 2026-12-05 |
+| Cowork browser journey | **1 passed** in isolated Docker Compose + Chromium; synthetic resume and test-only deterministic worker provider | Playwright, 2026-12-03 |
+| Automated accessibility | axe WCAG 2.0/2.1 A/AA scans passed on login, setup, comparison and suggestions screens; keyboard sign-in and skip-link navigation passed | Playwright, 2026-12-03 |
+| Immutable edits | Session-row lock, expected-version guard, evidence/range checks, PostgreSQL update-blocking version trigger; no additional migration required | Alembic `0006`/`0007`, 2026-12-03 |
+| Full API suite | **442 passed** with `RUN_INTEGRATION=1` (155.15 s) | Isolated Postgres/Redis test project, 2026-12-05 |
+| PDF export | On-demand selectable-text PDF from the current immutable version; Unicode font embedded; max 60,000 source characters, 8 pages and 8 MiB | `cowork_pdf.py`, 2026-12-03 |
+
+| Latest Phase 4 quality checks | Result | Evidence / date |
+|---|---|---|
+| Cowork scoring, PDF and adversarial unit tests | **50 passed** | `pytest -q tests/unit/test_cowork_scoring.py tests/unit/test_cowork_pdf.py tests/unit/test_cowork_evidence_adversarial.py`, 2026-12-05 |
+| Browser E2E and responsive accessibility | **1 workflow passed**; axe WCAG 2.0/2.1 A/AA and overflow checks at 390/768/1280 px | Isolated Chromium/Compose run, 2026-12-04 |
+| Python static checks | Ruff check/format and Mypy (94 source files) passed | 2026-12-05 |
+| Web checks | 15 Vitest tests, ESLint, TypeScript and production build passed | Scratch copy to preserve ignored `.next`, 2026-12-05 |
+| OpenAPI and generated TypeScript | Backend OpenAPI equals `apps/web/openapi.json`; regenerated `generated.ts` matches; `types.ts` imports it | Structural comparison + SHA-256, 2026-12-05 |
+| Secret scan | No findings in 91 changed/untracked Git-visible files | Gitleaks v8.24.2, isolated snapshot, `--no-git`; Git history not scanned, 2026-12-05 |
+
+Remote CI, manual screen-reader/device review, full keyboard traversal, visual contrast review and semantic evidence validation remain open. No production readiness or deployment is claimed.
+
+
+## Phases 5-8
+
+No implementation metrics yet. Each phase adds its metrics here as they are verified.

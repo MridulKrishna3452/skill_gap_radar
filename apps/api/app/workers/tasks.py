@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import get_settings
 from app.models import IngestionRun, JobSource
 from app.services.analytics.demand import refresh_monthly_demand
+from app.services.cowork import compare_session, generate_suggestions
+from app.services.cowork_mock import mock_model_call
 from app.services.curriculum.service import parse_document
 from app.services.extraction.service import extract_pending, mark_stale
 from app.services.ingestion.adzuna import AdzunaConnector
@@ -140,3 +142,21 @@ def resume_process(resume_id: str) -> dict[str, Any]:
         return {"resume_id": str(resume.id), "status": resume.status}
 
     return run_with_db(body)
+
+
+@celery_app.task(name="cowork.compare", soft_time_limit=120, time_limit=150)
+def cowork_compare(session_id: str) -> dict[str, Any]:
+    """Build a deterministic, evidence-anchored resume/posting comparison."""
+    return run_with_db(lambda factory: compare_session(factory, uuid.UUID(session_id)))
+
+
+@celery_app.task(name="cowork.suggestions", soft_time_limit=70, time_limit=80)
+def cowork_suggestions(session_id: str) -> dict[str, Any]:
+    """Generate consent-gated suggestions without logging resume or job content."""
+    settings = get_settings()
+    model_call = mock_model_call(settings)
+    return run_with_db(
+        lambda factory: generate_suggestions(
+            factory, uuid.UUID(session_id), settings, model_call=model_call
+        )
+    )

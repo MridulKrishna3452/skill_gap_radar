@@ -5,6 +5,7 @@ from app.api.v1 import (
     admin,
     analytics,
     auth,
+    cowork,
     curriculum,
     health,
     ingestion,
@@ -20,5 +21,5 @@ api_router.include_router(health.router)
 # Every other route counts against the per-IP public limit (RATE_LIMIT_PUBLIC). Auth and
 # expensive routes add their own, tighter limits. Who may call what: docs/security.md.
 _limited = [Depends(public_rate_limit)]
-for module in (auth, me, resumes, admin, jobs, skills, curriculum, analytics, ingestion):
+for module in (auth, me, resumes, admin, jobs, skills, curriculum, cowork, analytics, ingestion):
     api_router.include_router(module.router, dependencies=_limited)

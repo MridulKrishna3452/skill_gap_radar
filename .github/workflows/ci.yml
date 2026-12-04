@@ -13,6 +13,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  web:
+    name: Web - lint, types, tests, production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Frontend tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
   api:
     name: API - lint, types, tests
     runs-on: ubuntu-latest
@@ -90,6 +114,41 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t skillradar-api:ci apps/api
+
+  cowork-e2e:
+    name: Cowork - isolated browser E2E and accessibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install web dependencies and PDF text reader
+        working-directory: apps/web
+        run: |
+          npm ci
+          python -m pip install 'pymupdf>=1.25,<2'
+      - name: Install Playwright Chromium and OS dependencies
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated Cowork browser flow
+        working-directory: apps/web
+        env:
+          CI: "true"
+        run: npm run e2e
+      - name: Upload Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cowork-playwright-diagnostics
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   secrets-scan:
     name: Secret scan

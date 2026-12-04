@@ -8,6 +8,7 @@ from pydantic import Field, PrivateAttr, SecretStr, field_validator, model_valid
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
+CoworkMockScenario = Literal["valid", "multiple", "malformed", "unsupported", "provider_error"]
 
 MIN_JWT_SECRET_LENGTH = 32
 RATE_LIMIT_SETTINGS = (
@@ -96,7 +97,8 @@ class Settings(BaseSettings):
     # Pages are rendered with the longer side at most this many pixels (RapidOCR shrinks
     # larger images anyway): bounds memory and time per page.
     OCR_MAX_SIDE_PX: int = Field(default=2000, ge=500, le=6000)
-    # RapidOCR creates separate ONNX sessions; cap their thread pools for concurrent workers.
+    # RapidOCR creates separate ONNX sessions; bound each so concurrent worker tasks do not
+    # multiply host-wide thread pools and starve parsing/health requests.
     OCR_INTRA_OP_THREADS: int = Field(default=2, ge=1, le=8)
     # Text lines in the scan itself must be at least this tall (median, in the source image's
     # pixels): below it recognition breaks down even when the engine is confident.
@@ -119,12 +121,17 @@ class Settings(BaseSettings):
 
     # LLM feedback on resumes. Empty key = feedback disabled; analysis still works.
     ANTHROPIC_API_KEY: SecretStr = SecretStr("")
-    ANTHROPIC_MODEL: str = "claude-opus-5-5"
+    ANTHROPIC_MODEL: str = "claude-sonnet-5"
     FEEDBACK_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0, le=600)
+    # Deterministic provider used only by isolated tests and browser E2E. Never enable outside
+    # ENV=test; Settings rejects it in development and production.
+    COWORK_AI_MOCK_SCENARIO: CoworkMockScenario | None = None
 
     @property
     def feedback_enabled(self) -> bool:
-        return bool(self.ANTHROPIC_API_KEY.get_secret_value())
+        return bool(self.ANTHROPIC_API_KEY.get_secret_value()) or (
+            self.ENV == "test" and self.COWORK_AI_MOCK_SCENARIO is not None
+        )
 
     # Timeout for dependency checks in /health/ready, in seconds.
     HEALTHCHECK_TIMEOUT: float = Field(default=2.0, gt=0, le=10)
@@ -167,6 +174,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _production_requirements(self) -> "Settings":
+        if self.COWORK_AI_MOCK_SCENARIO is not None and self.ENV != "test":
+            raise ValueError("COWORK_AI_MOCK_SCENARIO is only available when ENV=test")
         if self.ENV == "production":
             if len(self.JWT_SECRET.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
                 raise ValueError(

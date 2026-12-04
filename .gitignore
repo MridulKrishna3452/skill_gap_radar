@@ -17,7 +17,12 @@ htmlcov/
 # Node
 node_modules/
 .next/
+.next-*/
 out/
+*.tsbuildinfo
+coverage/
+apps/web/playwright-report/
+apps/web/test-results/
 
 # Environment and secrets
 .env
