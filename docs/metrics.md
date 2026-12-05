@@ -202,7 +202,7 @@ predate 8 skills added the same day.
 Remote CI, manual screen-reader/device review, full keyboard traversal, visual contrast review and semantic evidence validation remain open. No production readiness or deployment is claimed.
 
 
-## Phase 5: Personalized learning roadmaps (implemented; CI outstanding)
+## Phase 5: Personalized learning roadmaps (✅ complete 2026-12-05)
 
 | Measure | Result | Evidence / date |
 |---|---|---|
@@ -213,6 +213,8 @@ Remote CI, manual screen-reader/device review, full keyboard traversal, visual c
 | Migrations | Down to base, up to `0009`, `alembic check` clean | Test database, 2026-12-05 |
 | Extraction gate (regression) | F1 **0.9252** on 120 postings (threshold 0.89) | `app.cli eval-extraction`, 2026-12-05 |
 | API size | 87 operations on 69 paths (was 70 on 55) | `apps/web/openapi.json`, 2026-12-05 |
+| Remote CI | **5 of 5 checks passed** on `342da38` (PR #8); API 457 passed, web 27 passed, 2 browser journeys | [GitHub Actions run](https://github.com/MridulKrishna3452/skill_gap_radar/actions/runs/47470586195), 2026-12-05 |
+| CI on `main` after merge | **5 of 5 checks passed** on `04d8caf` | [GitHub Actions run](https://github.com/MridulKrishna3452/skill_gap_radar/actions/runs/47471103581), 2026-12-05 |
 | Ordering test coverage | 122,880 graph and labelling cases | `test_learning_algorithms.py`, 2026-12-05 |
 | Secret scan | No findings in the 44 files of the Phase 5 commit | Gitleaks v8.24.2, 2026-12-05 |
 
