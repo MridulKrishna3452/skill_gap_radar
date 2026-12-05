@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, FileText, LogOut, Radar } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, FileText, LogOut, Radar } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ const navigation = [
   { href: "/cowork", label: "Cowork", Icon: Radar },
   { href: "/resumes", label: "Resumes", Icon: FileText },
   { href: "/jobs", label: "Jobs", Icon: BriefcaseBusiness },
+  { href: "/roadmaps", label: "Roadmaps", Icon: BookOpen },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -23,7 +24,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/cowork" className="inline-flex items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink" aria-label="Skill Gap Radar home">
             <span className="grid size-9 place-items-center rounded-lg bg-ink text-white"><Radar className="size-5" aria-hidden="true" /></span>
-            <span>Skill Gap Radar</span>
+            <span className="hidden lg:inline">Skill Gap Radar</span>
           </Link>
           <nav aria-label="Main navigation" className="flex items-center gap-1">
             {navigation.map((item) => {
@@ -33,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="flex items-center gap-3">
-            <span className="hidden max-w-40 truncate text-sm text-muted md:block">{user?.email}</span>
+            <span className="hidden max-w-40 truncate text-sm text-muted lg:block">{user?.email}</span>
             <Button variant="quiet" size="small" aria-label="Sign out" onClick={() => void signOut()}><LogOut className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Sign out</span></Button>
           </div>
         </div>

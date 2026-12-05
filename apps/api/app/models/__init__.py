@@ -21,6 +21,17 @@ from app.models.curriculum import (
     University,
 )
 from app.models.jobs import Company, IngestionRun, JobPosting, JobSource, PostingSkill
+from app.models.learning import (
+    LearningResource,
+    LearningRoadmap,
+    RoadmapItem,
+    RoadmapItemResource,
+    RoadmapMilestone,
+    RoadmapProgressEvent,
+    SkillDevelopmentEvidence,
+    SkillLearningResource,
+    SkillPrerequisite,
+)
 from app.models.resumes import PostingEmbedding, Resume
 from app.models.taxonomy import LearningContent, Role, RoleSkill, Skill, SkillAlias
 from app.models.users import (
@@ -53,16 +64,25 @@ __all__ = [
     "JobPosting",
     "JobSource",
     "LearningContent",
+    "LearningResource",
+    "LearningRoadmap",
     "PostingEmbedding",
     "PostingSkill",
     "Program",
     "RefreshToken",
     "Resume",
+    "RoadmapItem",
+    "RoadmapItemResource",
+    "RoadmapMilestone",
+    "RoadmapProgressEvent",
     "Role",
     "RoleSkill",
     "Skill",
     "SkillAlias",
     "SkillDemandMonthly",
+    "SkillDevelopmentEvidence",
+    "SkillLearningResource",
+    "SkillPrerequisite",
     "StudentProfile",
     "UnitSkill",
     "University",

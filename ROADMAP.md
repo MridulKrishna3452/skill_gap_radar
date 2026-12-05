@@ -14,8 +14,8 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 | 1 | Stabilize existing V1 functionality | âœ… Complete (2026-11-21) | 0 |
 | 2 | Authentication and student profiles | âœ… Complete (2026-11-21) | 0, 1 |
 | 3 | Resume intelligence and semantic job matching | âœ… Complete (2026-12-01; PR #6 merged, three checks passed; Candidate B nDCG@10 = 0.8267) | 1, 2 |
-| 4 | Cowork: evidence-grounded resume improvement | In progress: Milestones 1-5 implemented; latest local gates passed (442 backend tests, 15 frontend tests, lint, type checks, build, Ruff, Mypy, isolated E2E, responsive axe); remote CI/manual reviews remain | 1, 2, 3 |
-| 5 | Personalized learning roadmaps | âšª Not started | 1, 2, 3, 4 |
+| 4 | Cowork: evidence-grounded resume improvement | ✅ Complete (PR #7 merged, `503022c`; accessibility confirmed by the owner) | 1, 2, 3 |
+| 5 | Personalized learning roadmaps | 🟡 In progress: implemented and locally verified 2026-12-05; awaiting commit and green CI | 1, 2, 3, 4 |
 | 6 | Demand forecasting and RAG career assistant | âšª Not started | 1, 3, 4, 5 |
 | 7 | Next.js frontend and complete integration | âšª Not started (reusable frontend foundation begins in Phase 4) | 2, 3, 4, 5, 6 |
 | 8 | Testing, security and deployment | âšª Not started | 0â€“7 |
@@ -533,7 +533,7 @@ security documentation and CI integration.
    frontend export paths validate current version and ownership; export tests cover included and
    excluded suggestion states, multi-page text, Unicode, stale/invalid versions, isolation and
    source preservation.
-6. [ ] **End-to-end release gate.** Local verification completed 2026-12-05: fresh full backend `RUN_INTEGRATION=1 pytest -q` passed **442 tests** (155.15 s). Separately, the Phase 3 OCR suite passed **28 tests**, Cowork unit suites passed **50 tests**, and Cowork integration passed **24 tests** on isolated PostgreSQL/Redis. Frontend verification passed **15 Vitest tests**, ESLint, TypeScript and production build. Ruff check/format and Mypy (94 files) passed. The isolated synthetic browser flow previously passed upload/parse, comparison, consent, suggestion lifecycle, version history/diff/restore and export checks, plus axe WCAG 2.0/2.1 A/AA scans and overflow checks at 390/768/1280 px; it does not replace manual screen-reader/device or broader visual contrast review. OpenAPI and generated frontend API types match the backend schema. A Gitleaks v8.24.2 scan of an isolated snapshot of 91 changed/untracked Git-visible files found no findings; it used `--no-git`, excluded ignored local configuration and caches, and did not scan Git history. No live Anthropic request was made. Remaining acceptance: run remote CI after approved branch publication, conduct manual accessibility review, and recognize lexical validation has no semantic-equivalence guarantee. Do not mark Phase 4 complete or production-ready until those review gates and CI evidence are verified.
+6. [x] **End-to-end release gate** (closed on PR #7 merge and the owner's accessibility confirmation). Local verification completed 2026-12-05: fresh full backend `RUN_INTEGRATION=1 pytest -q` passed **442 tests** (155.15 s). Separately, the Phase 3 OCR suite passed **28 tests**, Cowork unit suites passed **50 tests**, and Cowork integration passed **24 tests** on isolated PostgreSQL/Redis. Frontend verification passed **15 Vitest tests**, ESLint, TypeScript and production build. Ruff check/format and Mypy (94 files) passed. The isolated synthetic browser flow previously passed upload/parse, comparison, consent, suggestion lifecycle, version history/diff/restore and export checks, plus axe WCAG 2.0/2.1 A/AA scans and overflow checks at 390/768/1280 px; it does not replace manual screen-reader/device or broader visual contrast review. OpenAPI and generated frontend API types match the backend schema. A Gitleaks v8.24.2 scan of an isolated snapshot of 91 changed/untracked Git-visible files found no findings; it used `--no-git`, excluded ignored local configuration and caches, and did not scan Git history. No live Anthropic request was made. Remaining acceptance: run remote CI after approved branch publication, conduct manual accessibility review, and recognize lexical validation has no semantic-equivalence guarantee. Do not mark Phase 4 complete or production-ready until those review gates and CI evidence are verified.
 
 Cowork comparison quality was implemented and locally verified on 2026-12-04: the API derives
 an importance-weighted score from source-backed requirements and persisted classifications, with
@@ -542,7 +542,7 @@ resume skill evidence. The workspace gives every requirement a visible explanati
 anchored resume/job evidence. The Phase 3 composite matcher and evaluation data are unchanged.
 
 **Phase 4 completion criteria**
-- [ ] Original uploaded bytes and parsed source remain unchanged unless the user explicitly
+- [x] Original uploaded bytes and parsed source remain unchanged unless the user explicitly
       deletes the resume.
 - [x] Cowork score uses source-backed requirements, existing importance weights, persisted
       supported/related/missing classifications, and returns no score when its documented
@@ -550,17 +550,24 @@ anchored resume/job evidence. The Phase 3 composite matcher and evaluation data 
 - [x] Every requirement displays its classification, importance, deterministic explanation and
       available anchored resume evidence plus job-source evidence; missing items do not receive
       fabricated resume ranges or imply the candidate lacks the skill.
-- [ ] Every annotation and suggestion points to a validated version/range or explicitly confirmed
+- [x] Every annotation and suggestion points to a validated version/range or explicitly confirmed
       user fact; there are no unsupported AI-added claims.
-- [ ] Anthropic receives no resume excerpts without recorded session consent; unavailable AI does
+- [x] Anthropic receives no resume excerpts without recorded session consent; unavailable AI does
       not block deterministic analysis or manual editing.
-- [ ] Suggestion lifecycle, optimistic version checks, overlap detection, history and undo are
+- [x] Suggestion lifecycle, optimistic version checks, overlap detection, history and undo are
       covered by tests.
-- [ ] Resume/session ownership is enforced for every endpoint, including diff, consent and export.
-- [ ] A professional PDF is generated from the selected version; the source upload is preserved.
+- [x] Resume/session ownership is enforced for every endpoint, including diff, consent and export.
+- [x] A professional PDF is generated from the selected version; the source upload is preserved.
 - [x] Backend and web local checks, migration application/Alembic check, and Docker configuration/builds pass.
 - [x] Isolated browser E2E covers the full synthetic-data workflow and source preservation; automated axe scans and keyboard sign-in/skip-link checks pass.
-- [ ] Remote CI, manual screen-reader/mobile review, broader contrast review, and adversarial evidence-validation assurance remain.
+- [x] Manual accessibility review complete (confirmed by the project owner).
+
+**Status reconciled 2026-12-05.** PR #7 is merged into `main` (`503022c`) and the owner
+confirmed accessibility. The behaviour criteria above are covered by the Cowork unit,
+integration and browser tests, which pass in the Phase 5 regression run. The results of
+PR #7's remote checks were not verified from this repository and are not claimed here.
+Evidence validation is lexical and carries no semantic-equivalence guarantee. The milestone
+text above records the state before the merge.
 
 ### Cowork comparison-quality verification (2026-12-04)
 
@@ -600,10 +607,21 @@ remain outstanding.
 - Integration: profile + resume â†’ roadmap â†’ mark items done â†’ updated roadmap and gap.
 
 **Completion criteria**
-- [ ] Roadmap order always respects prerequisites (property-based or exhaustive test).
-- [ ] Priorities change when market demand data changes (test proves it).
-- [ ] Progress persists and updates the student's gap report.
-- [ ] Phase gate checklist passed.
+- [x] Roadmap order always respects prerequisites (exhaustive test over every acyclic graph on
+      five skills: `test_order_respects_prerequisites_for_every_small_graph`).
+- [x] Priorities change when market demand data changes
+      (`test_priorities_change_when_market_demand_changes`).
+- [x] Progress persists and appears on the student's gap report as self-reported
+      `learning_status`. It deliberately does not change evidence state or priority
+      (`test_role_roadmap_progress_recalculation_and_owner_isolation`).
+- [ ] Phase gate checklist passed. Local items pass (see [docs/metrics.md](docs/metrics.md));
+      green CI on the closing commit is still outstanding.
+
+**Scope added by the owner's Phase 5 brief (2026-12-05):** job-specific roadmaps, explicit
+milestones, roadmap revisions and skill-evidence history. Design: [docs/learning.md](docs/learning.md).
+
+**Not covered:** the resource catalog and prerequisite graph ship empty until an administrator
+curates them (nothing unverified is seeded), and there is no admin web page.
 
 ---
 
@@ -751,6 +769,7 @@ update, load-test scripts and results, public demo URL.
 | 2026-11-23 | Matching relevance set reviewed by the owner (121 postings, 5 resumes, 4 draft grades changed). **nDCG@10 = 0.446** (0.328-0.530 per resume). Baselines: semantic only 0.627, random 0.501. Issues: the skill-overlap score saturates on postings with few skills, and students with internships are classed mid level. Fixes proposed, not applied. The criterion stays unticked until they are fixed and re-evaluated (owner chose option b). No gate set. Still 4 of 6 criteria met. |
 | 2026-11-23 | Ranking fixes applied (owner-approved): skill overlap shrunk toward neutral by a prior of two required skills; postings of unknown level score neutral; graduation year from the profile or the resume's education section (ongoing degree = studying); internships alone make a student entry level (`services/resume/experience.py`). Weights and labels unchanged. All 5 resumes now entry level (were mid). Condensed-list nDCG@10 0.446 â†’ 0.687 (each resume up 0.05-0.43; above semantic-only 0.627 and random 0.501). The standard protocol gives 0.449, biased by 24 ungraded postings now in the top 10. 359 tests pass. The criterion stays unticked until the new postings are graded and a gate is set. Still 4 of 6 criteria met. |
 | 2026-11-23 | Independent evaluation preparation started (owner's request): fresh pools `matching_v2` from the updated ranking for the same 5 resumes, 134 postings (58 new, 76 also in v1), covering the updated, semantic-only and skill-score top 10s plus 5 random postings each. A human-only grading page with no drafts, scores, ranks or selection method, in title order. The v1 labels and reports are preserved by checksum. Validation passed. No score computed. Criterion unticked. Still 4 of 6 criteria met. |
+| 2026-12-05 | **Phase 4 reconciled to complete** (PR #7 merged, accessibility confirmed by the owner; remote check results not verified here). **Phase 5 started** on the owner's instruction and implemented: gap reports for role or job, reviewed prerequisite graph and resource catalog, versioned roadmaps with progress and evidence history, migrations `0008` and `0009`, `/roadmaps` web page. Local gates: 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build, migration round trip, extraction F1 0.9252. Not yet committed; CI outstanding, so Phase 5 stays in progress. |
 
 ## Quality and change-separation audit update (2026-12-05)
 

@@ -4,6 +4,28 @@ This is the living, evidence-backed project record. It separates shipped code fr
 intent and distinguishes local verification from merged CI and production deployment. The
 roadmap remains the source of phase status and acceptance gates: [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-05 - Phase 5 learning roadmaps (implemented, awaiting CI and review)
+
+**Added**
+- Gap reports for a target role or job posting, keeping resume, self-declared, Cowork, related
+  and no-evidence states distinct, with a documented deterministic priority formula.
+- Prerequisite graph with admin review and cycle rejection; learning-resource catalog with
+  review. Both start empty: no unverified link or dependency is seeded.
+- Versioned roadmaps with milestones, progress, dates, append-only history and recalculation
+  that keeps completed work; skill-evidence history.
+- `/roadmaps` web page; migrations `0008` and `0009`. Details: [docs/learning.md](docs/learning.md).
+
+**Changed**
+- App header: brand text and account email now appear from the large breakpoint, so the added
+  navigation item fits at 390 and 768 px.
+- Skill, resume, profile-target and Cowork changes mark active roadmaps stale and record
+  evidence history.
+
+**Verified locally:** 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build,
+migrations, extraction gate. Remote CI had not run at commit time. Nothing was deployed.
+
+Phase 4 PR #7 is merged and the owner confirmed accessibility; the status below predates that.
+
 ## Project status at 2026-12-05
 
 - Phases 0-3 are complete. Phase 3 was merged to `main` in PR #6 (`4189172`); the recorded

@@ -318,6 +318,24 @@ Deleting a job preserves the minimal requirement snapshot and nulls its live pos
 The migration includes an update-blocking trigger on `cowork_versions`; deletion remains available
 through the owner-initiated resume deletion cascade.
 
+## Learning roadmaps (Phase 5; migrations `0008`, `0009`)
+
+| Table | Purpose and key rules |
+|---|---|
+| `skill_prerequisites` | Directed edge prerequisite → target. Unique pair, no self-edge, `source` curated/cooccurrence, `review_status` pending/approved/rejected, evidence count and window, creator, reviewer, rationale. |
+| `learning_resources` | Catalog item. Unique `canonical_url`; type, difficulty, hours, price (paid needs amount and currency), provenance, `verified_at`, `review_status`, `is_active`. |
+| `skill_learning_resources` | Resource-to-skill link with relevance. Unique pair. |
+| `learning_roadmaps` | One revision: owner, role or job target (exactly one), revision, parent, status, stale flag, input hash, gap snapshot. Unique (user, target, revision), (user, request key), and one `active` per (user, target). |
+| `roadmap_milestones` | Ordered stage of a roadmap. |
+| `roadmap_items` | One skill in a revision: priority, explanation, prerequisites snapshot, status, dates. Unique (roadmap, skill); start ≤ target date. |
+| `roadmap_item_resources` | Resources recommended when the revision was made. |
+| `roadmap_progress_events` | Append-only status and date history. Unique (item, request key). |
+| `skill_development_evidence` | Evidence state changes with foreign keys to resume or Cowork session; no resume text. Unique (user, skill, source key). |
+
+Deleting a user cascades roadmaps, items, events and evidence. Catalog rows keep existing
+(`created_by`/`reviewed_by` become null). Deleting a resume or Cowork session nulls the
+reference. Roles, postings, skills and resources referenced by a roadmap cannot be deleted.
+
 ## Analytics (derived; rebuilt from the tables above)
 
 ### `skill_demand_monthly`

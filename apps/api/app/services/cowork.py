@@ -32,6 +32,8 @@ from app.models import (
     User,
 )
 from app.services.extraction.service import extract_postings
+from app.services.learning.evidence import record_cowork_skill_evidence
+from app.services.learning.roadmaps import mark_user_roadmaps_stale
 from app.services.matching.scoring import REQUIREMENT_WEIGHT
 from app.services.resume.service import owned_resume
 
@@ -1184,6 +1186,8 @@ async def compare_session(
             }
             row.status = "succeeded"
             row.error_code = None
+            await record_cowork_skill_evidence(db, row, row.owner_id)
+            await mark_user_roadmaps_stale(db, row.owner_id)
             await db.commit()
             return {
                 "session_id": str(session_id),

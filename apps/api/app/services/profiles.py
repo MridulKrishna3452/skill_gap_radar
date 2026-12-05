@@ -1,5 +1,6 @@
 """Student profiles, the user skills inventory, and account deletion."""
 
+import uuid
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -7,8 +8,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
-from app.models import Program, Role, Skill, StudentProfile, University, User, UserSkill
+from app.models import (
+    Program,
+    Role,
+    Skill,
+    SkillDevelopmentEvidence,
+    StudentProfile,
+    University,
+    User,
+    UserSkill,
+)
 from app.services import audit
+from app.services.learning.roadmaps import mark_user_roadmaps_stale
 from app.services.normalize import normalize_location
 
 MAX_SKILLS = 200
@@ -39,6 +50,7 @@ async def save_profile(
     """Create or update the profile. `values` holds only fields the client sent (PATCH) or
     every field (PUT; missing ones reset to empty)."""
     p = await session.get(StudentProfile, user.id)
+    old_target_role_id = p.target_role_id if p else None
     if p is None:
         p = StudentProfile(user_id=user.id, open_to_remote=False)
         session.add(p)
@@ -85,6 +97,8 @@ async def save_profile(
     for key, value in current.items():
         setattr(p, key, value)
     await session.flush()
+    if p.target_role_id != old_target_role_id:
+        await mark_user_roadmaps_stale(session, user.id)
 
 
 async def _skill(session: AsyncSession, slug: str) -> Skill:
@@ -131,6 +145,19 @@ async def add_skill(
     except IntegrityError as exc:
         raise ConflictError(f"'{slug}' is already in your skills; use PATCH to change it") from exc
     await session.refresh(row)
+    evidence_state = "resume_supported" if row.source == "resume" else "self_declared"
+    session.add(
+        SkillDevelopmentEvidence(
+            user_id=user.id,
+            skill_id=skill.id,
+            source_type="resume" if row.source == "resume" else "self_reported",
+            source_key=f"user-skill:{row.id}:created",
+            evidence_state=evidence_state,
+            proficiency_snapshot=row.proficiency,
+            observed_at=row.updated_at,
+        )
+    )
+    await mark_user_roadmaps_stale(session, user.id)
     return _skill_out(row, skill)
 
 
@@ -148,15 +175,45 @@ async def update_skill(
     session: AsyncSession, user: User, slug: str, proficiency: int
 ) -> dict[str, Any]:
     row, skill = await _owned(session, user, slug)
+    previous_proficiency = row.proficiency
     row.proficiency = proficiency
     await session.flush()
     await session.refresh(row)
+    if row.proficiency != previous_proficiency:
+        evidence_state = "resume_supported" if row.source == "resume" else "self_declared"
+        session.add(
+            SkillDevelopmentEvidence(
+                user_id=user.id,
+                skill_id=skill.id,
+                source_type="self_reported",
+                source_key=f"user-skill:{row.id}:update:{uuid.uuid4()}",
+                evidence_state=evidence_state,
+                previous_state=evidence_state,
+                proficiency_snapshot=row.proficiency,
+                previous_proficiency_snapshot=previous_proficiency,
+                observed_at=row.updated_at,
+            )
+        )
+        await mark_user_roadmaps_stale(session, user.id)
     return _skill_out(row, skill)
 
 
 async def remove_skill(session: AsyncSession, user: User, slug: str) -> None:
     row, _ = await _owned(session, user, slug)
+    previous_state = "resume_supported" if row.source == "resume" else "self_declared"
+    session.add(
+        SkillDevelopmentEvidence(
+            user_id=user.id,
+            skill_id=row.skill_id,
+            source_type="self_reported",
+            source_key=f"user-skill:{row.id}:removed:{uuid.uuid4()}",
+            evidence_state="missing",
+            previous_state=previous_state,
+            previous_proficiency_snapshot=row.proficiency,
+        )
+    )
     await session.delete(row)
+    await mark_user_roadmaps_stale(session, user.id)
 
 
 async def delete_account(session: AsyncSession, user: User) -> None:

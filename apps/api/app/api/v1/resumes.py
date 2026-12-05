@@ -26,6 +26,7 @@ from app.api.v1.resume_schemas import (
 )
 from app.core.config import Settings
 from app.models import Resume, User
+from app.services.learning.roadmaps import mark_user_roadmaps_stale
 from app.services.resume.service import confirm_skills, create_resume, owned_resume
 from app.services.resume.validation import ResumeTooLargeError
 from app.workers.queue import TaskQueue
@@ -114,7 +115,10 @@ async def delete_resume(
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     resume = await owned_resume(session, user, resume_id)
+    was_parsed = resume.status == "parsed"
     await session.delete(resume)
+    if was_parsed:
+        await mark_user_roadmaps_stale(session, user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

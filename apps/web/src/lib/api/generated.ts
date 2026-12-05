@@ -999,6 +999,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gaps/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The current student's gap for a role or job */
+        get: operations["my_gap_api_v1_gaps_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviewed learning resources */
+        get: operations["list_learning_resources_api_v1_learning_resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/roadmaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current student's roadmaps */
+        get: operations["get_my_roadmaps_api_v1_me_roadmaps_get"];
+        put?: never;
+        /** Generate a role-based or job-specific learning roadmap */
+        post: operations["post_roadmap_api_v1_me_roadmaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/roadmaps/{roadmap_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a roadmap and its progress */
+        get: operations["get_roadmap_api_v1_me_roadmaps__roadmap_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/roadmaps/{roadmap_id}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new roadmap revision from current evidence */
+        post: operations["post_recalculate_api_v1_me_roadmaps__roadmap_id__recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadmap-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update your roadmap item progress */
+        patch: operations["patch_roadmap_item_api_v1_roadmap_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/roadmaps/{roadmap_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roadmap progress history */
+        get: operations["get_progress_history_api_v1_me_roadmaps__roadmap_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/skill-development": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes in the current student's recorded skill evidence */
+        get: operations["get_skill_development_api_v1_me_skill_development_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List learning resources for review */
+        get: operations["admin_resources_api_v1_admin_learning_resources_get"];
+        put?: never;
+        /** Create Resource */
+        post: operations["create_resource_api_v1_admin_learning_resources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Resource */
+        patch: operations["update_resource_api_v1_admin_learning_resources__resource_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/learning/resources/{resource_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Resource */
+        patch: operations["review_resource_api_v1_admin_learning_resources__resource_id__review_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/learning/prerequisites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Prerequisites */
+        get: operations["admin_prerequisites_api_v1_admin_learning_prerequisites_get"];
+        put?: never;
+        /** Create Prerequisite */
+        post: operations["create_prerequisite_api_v1_admin_learning_prerequisites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning/prerequisites/{prerequisite_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Prerequisite */
+        patch: operations["review_prerequisite_api_v1_admin_learning_prerequisites__prerequisite_id__review_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/learning/prerequisites/cooccurrence-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cooccurrence Candidates */
+        get: operations["cooccurrence_candidates_api_v1_admin_learning_prerequisites_cooccurrence_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1188,6 +1429,52 @@ export interface components {
             added: number;
             /** Updated */
             updated: number;
+        };
+        /** CooccurrenceCandidateOut */
+        CooccurrenceCandidateOut: {
+            /** Skill A Id */
+            skill_a_id: number;
+            /** Skill A Name */
+            skill_a_name: string;
+            /** Skill B Id */
+            skill_b_id: number;
+            /** Skill B Name */
+            skill_b_name: string;
+            /** Postings Together */
+            postings_together: number;
+            /**
+             * Window Start
+             * Format: date
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date
+             */
+            window_end: string;
+            /**
+             * Direction Determined
+             * @default false
+             * @constant
+             */
+            direction_determined: false;
+        };
+        /** CooccurrenceListOut */
+        CooccurrenceListOut: {
+            /** Items */
+            items: components["schemas"]["CooccurrenceCandidateOut"][];
+            /**
+             * Window Start
+             * Format: date
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date
+             */
+            window_end: string;
+            /** Min Postings */
+            min_postings: number;
         };
         /** CourseOut */
         CourseOut: {
@@ -2026,6 +2313,77 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["PostingSkillOut"][];
         };
+        /** LearningGapResponse */
+        LearningGapResponse: {
+            /** Target */
+            target: {
+                [key: string]: unknown;
+            };
+            /** Resume Id */
+            resume_id: string | null;
+            /** Cowork Session Id */
+            cowork_session_id: string | null;
+            /** Demand Window */
+            demand_window: {
+                [key: string]: unknown;
+            };
+            /** Low Sample */
+            low_sample: boolean;
+            /** Formula */
+            formula: string;
+            /** Supported Count */
+            supported_count: number;
+            /** Related Count */
+            related_count: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Self Declared Count */
+            self_declared_count: number;
+            /** Skills */
+            skills: components["schemas"]["LearningGapSkillOut"][];
+        };
+        /** LearningGapSkillOut */
+        LearningGapSkillOut: {
+            /** Skill Id */
+            skill_id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "required" | "nice_to_have" | "unspecified" | "role_core";
+            /**
+             * Evidence State
+             * @enum {string}
+             */
+            evidence_state: "supported" | "related" | "missing" | "resume_supported" | "self_declared" | "no_recorded_evidence";
+            /** Evidence Sources */
+            evidence_sources: string[];
+            /** Self Reported Proficiency */
+            self_reported_proficiency: number | null;
+            /** Demand Share */
+            demand_share: number | null;
+            /** Demand Postings */
+            demand_postings: number | null;
+            /** Gap Fraction */
+            gap_fraction: number;
+            /** Priority Weight */
+            priority_weight: number;
+            /** Explanation */
+            explanation: string;
+            /** Core Skill Position */
+            core_skill_position: number | null;
+            /**
+             * Reviewed Resource Count
+             * @default 0
+             */
+            reviewed_resource_count: number;
+            /** Learning Status */
+            learning_status?: ("not_started" | "in_progress" | "completed" | "skipped") | null;
+        };
         /** LearningOut */
         LearningOut: {
             /** Difficulty */
@@ -2355,6 +2713,74 @@ export interface components {
             /** Url */
             url: string | null;
         };
+        /** PrerequisiteCreateIn */
+        PrerequisiteCreateIn: {
+            /** Prerequisite Skill */
+            prerequisite_skill: string;
+            /** Target Skill */
+            target_skill: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "curated" | "cooccurrence";
+            /** Evidence Count */
+            evidence_count?: number | null;
+            /** Evidence Window Start */
+            evidence_window_start?: string | null;
+            /** Evidence Window End */
+            evidence_window_end?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+        };
+        /** PrerequisiteOut */
+        PrerequisiteOut: {
+            /** Id */
+            id: number;
+            /** Prerequisite Skill Id */
+            prerequisite_skill_id: number;
+            /** Prerequisite Name */
+            prerequisite_name: string;
+            /** Target Skill Id */
+            target_skill_id: number;
+            /** Target Name */
+            target_name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "curated" | "cooccurrence";
+            /** Evidence Count */
+            evidence_count: number | null;
+            /** Evidence Window Start */
+            evidence_window_start: string | null;
+            /** Evidence Window End */
+            evidence_window_end: string | null;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "pending" | "approved" | "rejected";
+            /** Rationale */
+            rationale: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** PrerequisiteReviewIn */
+        PrerequisiteReviewIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "approved" | "rejected";
+            /** Rationale */
+            rationale?: string | null;
+        };
         /**
          * ProfileIn
          * @description All fields optional; PUT replaces the profile, PATCH changes only the fields sent.
@@ -2430,6 +2856,50 @@ export interface components {
             /** Degree */
             degree: string | null;
         };
+        /** ProgressEventOut */
+        ProgressEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Roadmap Item Id
+             * Format: uuid
+             */
+            roadmap_item_id: string;
+            /** Skill Id */
+            skill_id?: number | null;
+            /** Skill Slug */
+            skill_slug?: string | null;
+            /** Skill Name */
+            skill_name?: string | null;
+            /** Revision */
+            revision?: number | null;
+            /** From Status */
+            from_status: ("not_started" | "in_progress" | "completed" | "skipped") | null;
+            /**
+             * To Status
+             * @enum {string}
+             */
+            to_status: "not_started" | "in_progress" | "completed" | "skipped";
+            /** Start Date */
+            start_date: string | null;
+            /** Target Date */
+            target_date: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** ProgressHistoryOut */
+        ProgressHistoryOut: {
+            /** Items */
+            items: components["schemas"]["ProgressEventOut"][];
+        };
         /** ReadyResponse */
         ReadyResponse: {
             /**
@@ -2501,6 +2971,135 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** ResourceCreateIn */
+        ResourceCreateIn: {
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /** Canonical Url */
+            canonical_url: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "course" | "documentation" | "tutorial" | "certification" | "book" | "exercise" | "project" | "editorial";
+            /** Difficulty */
+            difficulty?: ("beginner" | "intermediate" | "advanced") | null;
+            /** Estimated Hours */
+            estimated_hours?: number | string | null;
+            /**
+             * Pricing Status
+             * @default unknown
+             * @enum {string}
+             */
+            pricing_status: "free" | "paid" | "unknown";
+            /** Cost Amount */
+            cost_amount?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Provenance */
+            provenance: string;
+            /** Skill Slugs */
+            skill_slugs: string[];
+        };
+        /** ResourceListOut */
+        ResourceListOut: {
+            /** Items */
+            items: components["schemas"]["ResourceOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** ResourceOut */
+        ResourceOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /** Canonical Url */
+            canonical_url: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "course" | "documentation" | "tutorial" | "certification" | "book" | "exercise" | "project" | "editorial";
+            /** Difficulty */
+            difficulty: ("beginner" | "intermediate" | "advanced") | null;
+            /** Estimated Hours */
+            estimated_hours: string | null;
+            /**
+             * Pricing Status
+             * @enum {string}
+             */
+            pricing_status: "free" | "paid" | "unknown";
+            /** Cost Amount */
+            cost_amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Description */
+            description: string | null;
+            /** Provenance */
+            provenance: string;
+            /** Verified At */
+            verified_at: string | null;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "pending" | "approved" | "rejected" | "disabled";
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Skill Slugs
+             * @default []
+             */
+            skill_slugs: string[];
+        };
+        /** ResourceReviewIn */
+        ResourceReviewIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "approved" | "rejected" | "disabled";
+            /** Rationale */
+            rationale?: string | null;
+        };
+        /** ResourceUpdateIn */
+        ResourceUpdateIn: {
+            /** Title */
+            title?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Canonical Url */
+            canonical_url?: string | null;
+            /** Resource Type */
+            resource_type?: ("course" | "documentation" | "tutorial" | "certification" | "book" | "exercise" | "project" | "editorial") | null;
+            /** Difficulty */
+            difficulty?: ("beginner" | "intermediate" | "advanced") | null;
+            /** Estimated Hours */
+            estimated_hours?: number | string | null;
+            /** Pricing Status */
+            pricing_status?: ("free" | "paid" | "unknown") | null;
+            /** Cost Amount */
+            cost_amount?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Provenance */
+            provenance?: string | null;
+            /** Skill Slugs */
+            skill_slugs?: string[] | null;
         };
         /** ResumeDetail */
         ResumeDetail: {
@@ -2630,6 +3229,285 @@ export interface components {
             created: boolean;
             /** Queued */
             queued: boolean;
+        };
+        /** RoadmapChangeSummary */
+        RoadmapChangeSummary: {
+            /** New Items */
+            new_items: string[];
+            /** Existing Items */
+            existing_items: string[];
+            /** Completed Items */
+            completed_items: string[];
+            /** No Longer Required */
+            no_longer_required: string[];
+            /** Newly Supported */
+            newly_supported: string[];
+            /** Newly Missing */
+            newly_missing: string[];
+        };
+        /** RoadmapCreateIn */
+        RoadmapCreateIn: {
+            /** Role Slug */
+            role_slug?: string | null;
+            /** Job Id */
+            job_id?: number | null;
+            /** Resume Id */
+            resume_id?: string | null;
+            /** Request Key */
+            request_key?: string | null;
+        };
+        /** RoadmapItemOut */
+        RoadmapItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Skill Id */
+            skill_id: number;
+            /** Skill Slug */
+            skill_slug: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Position */
+            position: number;
+            /** Importance */
+            importance: string;
+            /**
+             * Evidence State
+             * @enum {string}
+             */
+            evidence_state: "supported" | "related" | "missing" | "resume_supported" | "self_declared" | "no_recorded_evidence";
+            /** Gap Fraction */
+            gap_fraction: number;
+            /** Priority Weight */
+            priority_weight: number;
+            /** Priority Explanation */
+            priority_explanation: string;
+            /** Learning Objective */
+            learning_objective: string;
+            /** Prerequisites */
+            prerequisites: {
+                [key: string]: unknown;
+            }[];
+            /** Resources */
+            resources: components["schemas"]["RoadmapResourceOut"][];
+            /** Editorial Guidance */
+            editorial_guidance: {
+                [key: string]: unknown;
+            } | null;
+            /** Estimated Hours */
+            estimated_hours: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "completed" | "skipped";
+            /** Is Required */
+            is_required: boolean;
+            /** Change */
+            change?: ("new" | "carried" | "no_longer_required") | null;
+            /** Start Date */
+            start_date: string | null;
+            /** Target Date */
+            target_date: string | null;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /** RoadmapItemPatchIn */
+        RoadmapItemPatchIn: {
+            /** Status */
+            status?: ("not_started" | "in_progress" | "completed" | "skipped") | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Request Key */
+            request_key?: string | null;
+        };
+        /** RoadmapListOut */
+        RoadmapListOut: {
+            /** Items */
+            items: components["schemas"]["RoadmapSummaryOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** RoadmapMilestoneOut */
+        RoadmapMilestoneOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Objective */
+            objective: string;
+            /** Estimated Hours */
+            estimated_hours: string | null;
+            /** Target Date */
+            target_date: string | null;
+            /** Progress */
+            progress: number;
+            /** Completed Items */
+            completed_items: number;
+            /** Total Items */
+            total_items: number;
+            /** Items */
+            items: components["schemas"]["RoadmapItemOut"][];
+        };
+        /** RoadmapOut */
+        RoadmapOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Roadmap Id */
+            parent_roadmap_id: string | null;
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "role" | "job";
+            /** Target */
+            target: {
+                [key: string]: unknown;
+            };
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "superseded" | "archived";
+            /** Is Stale */
+            is_stale: boolean;
+            /** Overall Progress */
+            overall_progress: number;
+            /** Total Items */
+            total_items: number;
+            /** Completed Items */
+            completed_items: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Resume Id */
+            resume_id: string | null;
+            /** Cowork Session Id */
+            cowork_session_id: string | null;
+            /** Input Snapshot Hash */
+            input_snapshot_hash: string;
+            /** Formula */
+            formula: string;
+            /** Milestones */
+            milestones: components["schemas"]["RoadmapMilestoneOut"][];
+            changes?: components["schemas"]["RoadmapChangeSummary"] | null;
+        };
+        /** RoadmapRecalculateIn */
+        RoadmapRecalculateIn: {
+            /** Role Slug */
+            role_slug?: string | null;
+            /** Job Id */
+            job_id?: number | null;
+            /** Resume Id */
+            resume_id?: string | null;
+            /** Request Key */
+            request_key?: string | null;
+        };
+        /** RoadmapResourceOut */
+        RoadmapResourceOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /** Canonical Url */
+            canonical_url: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "course" | "documentation" | "tutorial" | "certification" | "book" | "exercise" | "project" | "editorial";
+            /** Difficulty */
+            difficulty: ("beginner" | "intermediate" | "advanced") | null;
+            /** Estimated Hours */
+            estimated_hours: string | null;
+            /**
+             * Pricing Status
+             * @enum {string}
+             */
+            pricing_status: "free" | "paid" | "unknown";
+            /** Cost Amount */
+            cost_amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Provenance */
+            provenance: string;
+            /** Verified At */
+            verified_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "pending" | "approved" | "rejected" | "disabled";
+            /** Recommendation Reason */
+            recommendation_reason: string;
+        };
+        /** RoadmapSummaryOut */
+        RoadmapSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Roadmap Id */
+            parent_roadmap_id: string | null;
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "role" | "job";
+            /** Target */
+            target: {
+                [key: string]: unknown;
+            };
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "superseded" | "archived";
+            /** Is Stale */
+            is_stale: boolean;
+            /** Overall Progress */
+            overall_progress: number;
+            /** Total Items */
+            total_items: number;
+            /** Completed Items */
+            completed_items: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
         };
         /** RoleGapOut */
         RoleGapOut: {
@@ -2790,6 +3668,48 @@ export interface components {
             context_terms: string[];
             /** Aliases */
             aliases: components["schemas"]["AliasOut"][];
+        };
+        /** SkillDevelopmentEvidenceOut */
+        SkillDevelopmentEvidenceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Skill Id */
+            skill_id: number;
+            /** Skill Name */
+            skill_name: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "resume" | "cowork" | "self_reported";
+            /**
+             * Evidence State
+             * @enum {string}
+             */
+            evidence_state: "supported" | "related" | "missing" | "resume_supported" | "self_declared" | "no_recorded_evidence";
+            /** Previous State */
+            previous_state: ("supported" | "related" | "missing" | "resume_supported" | "self_declared" | "no_recorded_evidence") | null;
+            /** Resume Id */
+            resume_id: string | null;
+            /** Cowork Session Id */
+            cowork_session_id: string | null;
+            /** Proficiency Snapshot */
+            proficiency_snapshot: number | null;
+            /** Previous Proficiency Snapshot */
+            previous_proficiency_snapshot: number | null;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
+        /** SkillDevelopmentHistoryOut */
+        SkillDevelopmentHistoryOut: {
+            /** Items */
+            items: components["schemas"]["SkillDevelopmentEvidenceOut"][];
         };
         /** SkillOut */
         SkillOut: {
@@ -5403,6 +6323,572 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestionRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_gap_api_v1_gaps_me_get: {
+        parameters: {
+            query?: {
+                role?: string | null;
+                job_id?: number | null;
+                resume_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningGapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_learning_resources_api_v1_learning_resources_get: {
+        parameters: {
+            query?: {
+                skill?: string | null;
+                resource_type?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_roadmaps_api_v1_me_roadmaps_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_roadmap_api_v1_me_roadmaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadmapCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_roadmap_api_v1_me_roadmaps__roadmap_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roadmap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_recalculate_api_v1_me_roadmaps__roadmap_id__recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roadmap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RoadmapRecalculateIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_roadmap_item_api_v1_roadmap_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadmapItemPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_progress_history_api_v1_me_roadmaps__roadmap_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roadmap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_skill_development_api_v1_me_skill_development_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDevelopmentHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_resources_api_v1_admin_learning_resources_get: {
+        parameters: {
+            query?: {
+                review_status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_resource_api_v1_admin_learning_resources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_resource_api_v1_admin_learning_resources__resource_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_resource_api_v1_admin_learning_resources__resource_id__review_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_prerequisites_api_v1_admin_learning_prerequisites_get: {
+        parameters: {
+            query?: {
+                review_status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrerequisiteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_prerequisite_api_v1_admin_learning_prerequisites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrerequisiteCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrerequisiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_prerequisite_api_v1_admin_learning_prerequisites__prerequisite_id__review_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prerequisite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrerequisiteReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrerequisiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cooccurrence_candidates_api_v1_admin_learning_prerequisites_cooccurrence_candidates_get: {
+        parameters: {
+            query?: {
+                months?: number;
+                min_postings?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CooccurrenceListOut"];
                 };
             };
             /** @description Validation Error */

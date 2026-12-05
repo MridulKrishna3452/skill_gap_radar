@@ -113,6 +113,7 @@ neither. "Program manager" means an admin, or faculty assigned to that program.
 | Any signed-in user | `GET` /me, `DELETE` /me, `POST` auth/logout-all, auth/password; `GET` gap, gap/by-role, gap/reports/{id}, jobs/export (also per-user limit) |
 | Student | /me/profile (`GET`, `PUT`, `PATCH`), /me/skills (`GET`, `POST`, `PATCH`, `DELETE`); /resumes (`POST`, `GET`), /resumes/{id} (`GET`, `DELETE`), /resumes/{id}/skills; `GET` /me/job-matches, /jobs/{id}/match (Phase 3) |
 | Student (Phase 4) | Cowork sessions (`POST`, `GET`), session detail (`GET`), session Anthropic consent (`POST`, `DELETE`), session suggestions (`POST`), suggestion actions, version history/detail, diff, restore and PDF export; every resource is checked through the owner's resume and session |
+| Student (Phase 5) | `GET` gaps/me, learning/resources, me/skill-development; me/roadmaps (list, create, detail, recalculate, progress); `PATCH` roadmap-items/{id}. Other students' ids return 404 |
 | Program manager | `POST` programs/{id}/curriculum; `GET` programs/{id}/curriculum/documents, curriculum/documents/{id} |
 | Admin | /admin/*; `POST` universities, programs; sources; ingestion runs |
 
@@ -245,3 +246,18 @@ These checks do not prove semantic entailment, detect every paraphrased claim, i
 A local synthetic-only test corpus exercises 37 rewrites: 33 attacks expected to be rejected and four supported punctuation/formatting rewrites expected to be accepted. All 37 outcomes matched expectation (33 correct rejections, zero false acceptances, zero false rejections). Covered changed metrics/signs/operators/dates/currency, qualification and proficiency inflation, dropped qualifiers, scope/causality changes, unsupported claims and prompt-injection text. An integration test confirms a prompt-injection sentinel embedded in a job description is absent from the provider prompt. These are deterministic lexical-regression checks, not a human-labeled semantic-equivalence benchmark; they do not establish safety against untested paraphrases or all prompt injection.
 
 For the 2026-12-05 Phase 4 preparation audit, Gitleaks v8.24.2 found no findings in an isolated snapshot of the 91 changed/untracked Git-visible files. The command used `--no-git`, so Git history was not scanned. The snapshot excluded ignored local configuration and generated caches. This does not replace the GitHub Actions secret-scan job on the proposed pull request.
+
+## Learning roadmaps (Phase 5)
+
+- Ownership is checked in the query for every roadmap, item, resume and Cowork session; no
+  request carries an owner id.
+- Catalog and prerequisite changes are admin-only and written to the audit log.
+- Resource URLs must be public HTTPS without credentials or custom ports; localhost, private or
+  reserved IP addresses, single-label and internal names are refused. The server never fetches
+  them. Hostnames are not resolved, so admin review is the control against a public name that
+  points somewhere unwanted. The web page links only `https://` URLs, with
+  `rel="noopener noreferrer"`.
+- Only approved, active, verified resources are served to students, including on old roadmaps.
+- Gap and roadmap responses and the evidence history contain no resume text.
+- Generation and progress writes lock the student's row; prerequisite approval takes an advisory
+  lock; unique constraints back both.

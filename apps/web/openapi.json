@@ -4038,6 +4038,993 @@
           }
         }
       }
+    },
+    "/api/v1/gaps/me": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "The current student's gap for a role or job",
+        "operationId": "my_gap_api_v1_gaps_me_get",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "resume_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningGapResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/learning/resources": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Reviewed learning resources",
+        "operationId": "list_learning_resources_api_v1_learning_resources_get",
+        "parameters": [
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skill"
+            }
+          },
+          {
+            "name": "resource_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Type"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceOut"
+                  },
+                  "title": "Response List Learning Resources Api V1 Learning Resources Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/roadmaps": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "List the current student's roadmaps",
+        "operationId": "get_my_roadmaps_api_v1_me_roadmaps_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(active|superseded|archived)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Generate a role-based or job-specific learning roadmap",
+        "operationId": "post_roadmap_api_v1_me_roadmaps_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadmapCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/roadmaps/{roadmap_id}": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Get a roadmap and its progress",
+        "operationId": "get_roadmap_api_v1_me_roadmaps__roadmap_id__get",
+        "parameters": [
+          {
+            "name": "roadmap_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Roadmap Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/roadmaps/{roadmap_id}/recalculate": {
+      "post": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Create a new roadmap revision from current evidence",
+        "operationId": "post_recalculate_api_v1_me_roadmaps__roadmap_id__recalculate_post",
+        "parameters": [
+          {
+            "name": "roadmap_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Roadmap Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RoadmapRecalculateIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roadmap-items/{item_id}": {
+      "patch": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Update your roadmap item progress",
+        "operationId": "patch_roadmap_item_api_v1_roadmap_items__item_id__patch",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadmapItemPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/roadmaps/{roadmap_id}/progress": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Roadmap progress history",
+        "operationId": "get_progress_history_api_v1_me_roadmaps__roadmap_id__progress_get",
+        "parameters": [
+          {
+            "name": "roadmap_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Roadmap Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/skill-development": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Changes in the current student's recorded skill evidence",
+        "operationId": "get_skill_development_api_v1_me_skill_development_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDevelopmentHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/resources": {
+      "get": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "List learning resources for review",
+        "operationId": "admin_resources_api_v1_admin_learning_resources_get",
+        "parameters": [
+          {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(pending|approved|rejected|disabled)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Create Resource",
+        "operationId": "create_resource_api_v1_admin_learning_resources_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/resources/{resource_id}": {
+      "patch": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Update Resource",
+        "operationId": "update_resource_api_v1_admin_learning_resources__resource_id__patch",
+        "parameters": [
+          {
+            "name": "resource_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/resources/{resource_id}/review": {
+      "patch": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Review Resource",
+        "operationId": "review_resource_api_v1_admin_learning_resources__resource_id__review_patch",
+        "parameters": [
+          {
+            "name": "resource_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/prerequisites": {
+      "get": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Admin Prerequisites",
+        "operationId": "admin_prerequisites_api_v1_admin_learning_prerequisites_get",
+        "parameters": [
+          {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(pending|approved|rejected)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrerequisiteOut"
+                  },
+                  "title": "Response Admin Prerequisites Api V1 Admin Learning Prerequisites Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Create Prerequisite",
+        "operationId": "create_prerequisite_api_v1_admin_learning_prerequisites_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrerequisiteCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrerequisiteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/prerequisites/{prerequisite_id}/review": {
+      "patch": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Review Prerequisite",
+        "operationId": "review_prerequisite_api_v1_admin_learning_prerequisites__prerequisite_id__review_patch",
+        "parameters": [
+          {
+            "name": "prerequisite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Prerequisite Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrerequisiteReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrerequisiteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/learning/prerequisites/cooccurrence-candidates": {
+      "get": {
+        "tags": [
+          "admin learning"
+        ],
+        "summary": "Cooccurrence Candidates",
+        "operationId": "cooccurrence_candidates_api_v1_admin_learning_prerequisites_cooccurrence_candidates_get",
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 6,
+              "title": "Months"
+            }
+          },
+          {
+            "name": "min_postings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 2,
+              "default": 5,
+              "title": "Min Postings"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CooccurrenceListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4534,6 +5521,90 @@
           "updated"
         ],
         "title": "ConfirmSkillsOut"
+      },
+      "CooccurrenceCandidateOut": {
+        "properties": {
+          "skill_a_id": {
+            "type": "integer",
+            "title": "Skill A Id"
+          },
+          "skill_a_name": {
+            "type": "string",
+            "title": "Skill A Name"
+          },
+          "skill_b_id": {
+            "type": "integer",
+            "title": "Skill B Id"
+          },
+          "skill_b_name": {
+            "type": "string",
+            "title": "Skill B Name"
+          },
+          "postings_together": {
+            "type": "integer",
+            "title": "Postings Together"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Window End"
+          },
+          "direction_determined": {
+            "type": "boolean",
+            "const": false,
+            "title": "Direction Determined",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill_a_id",
+          "skill_a_name",
+          "skill_b_id",
+          "skill_b_name",
+          "postings_together",
+          "window_start",
+          "window_end"
+        ],
+        "title": "CooccurrenceCandidateOut"
+      },
+      "CooccurrenceListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CooccurrenceCandidateOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Window End"
+          },
+          "min_postings": {
+            "type": "integer",
+            "title": "Min Postings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "window_start",
+          "window_end",
+          "min_postings"
+        ],
+        "title": "CooccurrenceListOut"
       },
       "CourseOut": {
         "properties": {
@@ -6842,6 +7913,230 @@
         ],
         "title": "JobSummary"
       },
+      "LearningGapResponse": {
+        "properties": {
+          "target": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "cowork_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cowork Session Id"
+          },
+          "demand_window": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Demand Window"
+          },
+          "low_sample": {
+            "type": "boolean",
+            "title": "Low Sample"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "supported_count": {
+            "type": "integer",
+            "title": "Supported Count"
+          },
+          "related_count": {
+            "type": "integer",
+            "title": "Related Count"
+          },
+          "missing_count": {
+            "type": "integer",
+            "title": "Missing Count"
+          },
+          "self_declared_count": {
+            "type": "integer",
+            "title": "Self Declared Count"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/LearningGapSkillOut"
+            },
+            "type": "array",
+            "title": "Skills"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "resume_id",
+          "cowork_session_id",
+          "demand_window",
+          "low_sample",
+          "formula",
+          "supported_count",
+          "related_count",
+          "missing_count",
+          "self_declared_count",
+          "skills"
+        ],
+        "title": "LearningGapResponse"
+      },
+      "LearningGapSkillOut": {
+        "properties": {
+          "skill_id": {
+            "type": "integer",
+            "title": "Skill Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "required",
+              "nice_to_have",
+              "unspecified",
+              "role_core"
+            ],
+            "title": "Importance"
+          },
+          "evidence_state": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "related",
+              "missing",
+              "resume_supported",
+              "self_declared",
+              "no_recorded_evidence"
+            ],
+            "title": "Evidence State"
+          },
+          "evidence_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Sources"
+          },
+          "self_reported_proficiency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Self Reported Proficiency"
+          },
+          "demand_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Share"
+          },
+          "demand_postings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Postings"
+          },
+          "gap_fraction": {
+            "type": "number",
+            "title": "Gap Fraction"
+          },
+          "priority_weight": {
+            "type": "number",
+            "title": "Priority Weight"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "core_skill_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Core Skill Position"
+          },
+          "reviewed_resource_count": {
+            "type": "integer",
+            "title": "Reviewed Resource Count",
+            "default": 0
+          },
+          "learning_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_started",
+                  "in_progress",
+                  "completed",
+                  "skipped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill_id",
+          "slug",
+          "name",
+          "importance",
+          "evidence_state",
+          "evidence_sources",
+          "self_reported_proficiency",
+          "demand_share",
+          "demand_postings",
+          "gap_fraction",
+          "priority_weight",
+          "explanation",
+          "core_skill_position"
+        ],
+        "title": "LearningGapSkillOut"
+      },
       "LearningOut": {
         "properties": {
           "difficulty": {
@@ -7659,6 +8954,235 @@
         ],
         "title": "PostingSummary"
       },
+      "PrerequisiteCreateIn": {
+        "properties": {
+          "prerequisite_skill": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Prerequisite Skill"
+          },
+          "target_skill": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Target Skill"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "curated",
+              "cooccurrence"
+            ],
+            "title": "Source"
+          },
+          "evidence_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Count"
+          },
+          "evidence_window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Window Start"
+          },
+          "evidence_window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Window End"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prerequisite_skill",
+          "target_skill",
+          "source"
+        ],
+        "title": "PrerequisiteCreateIn"
+      },
+      "PrerequisiteOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "prerequisite_skill_id": {
+            "type": "integer",
+            "title": "Prerequisite Skill Id"
+          },
+          "prerequisite_name": {
+            "type": "string",
+            "title": "Prerequisite Name"
+          },
+          "target_skill_id": {
+            "type": "integer",
+            "title": "Target Skill Id"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "curated",
+              "cooccurrence"
+            ],
+            "title": "Source"
+          },
+          "evidence_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Count"
+          },
+          "evidence_window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Window Start"
+          },
+          "evidence_window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Window End"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Review Status"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "prerequisite_skill_id",
+          "prerequisite_name",
+          "target_skill_id",
+          "target_name",
+          "source",
+          "evidence_count",
+          "evidence_window_start",
+          "evidence_window_end",
+          "review_status",
+          "rationale",
+          "created_at",
+          "reviewed_at"
+        ],
+        "title": "PrerequisiteOut"
+      },
+      "PrerequisiteReviewIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PrerequisiteReviewIn"
+      },
       "ProfileIn": {
         "properties": {
           "display_name": {
@@ -7928,6 +9452,160 @@
         ],
         "title": "ProgramOut"
       },
+      "ProgressEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "roadmap_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Roadmap Item Id"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Slug"
+          },
+          "skill_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Name"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_started",
+                  "in_progress",
+                  "completed",
+                  "skipped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "to_status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed",
+              "skipped"
+            ],
+            "title": "To Status"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "roadmap_item_id",
+          "from_status",
+          "to_status",
+          "start_date",
+          "target_date",
+          "completed_at",
+          "occurred_at"
+        ],
+        "title": "ProgressEventOut"
+      },
+      "ProgressHistoryOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressEventOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ProgressHistoryOut"
+      },
       "ReadyResponse": {
         "properties": {
           "status": {
@@ -8136,6 +9814,555 @@
           "password"
         ],
         "title": "RegisterIn"
+      },
+      "ResourceCreateIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "canonical_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Canonical Url"
+          },
+          "resource_type": {
+            "type": "string",
+            "enum": [
+              "course",
+              "documentation",
+              "tutorial",
+              "certification",
+              "book",
+              "exercise",
+              "project",
+              "editorial"
+            ],
+            "title": "Resource Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "pricing_status": {
+            "type": "string",
+            "enum": [
+              "free",
+              "paid",
+              "unknown"
+            ],
+            "title": "Pricing Status",
+            "default": "unknown"
+          },
+          "cost_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Provenance"
+          },
+          "skill_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Skill Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "provider",
+          "canonical_url",
+          "resource_type",
+          "provenance",
+          "skill_slugs"
+        ],
+        "title": "ResourceCreateIn"
+      },
+      "ResourceListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ResourceListOut"
+      },
+      "ResourceOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "canonical_url": {
+            "type": "string",
+            "title": "Canonical Url"
+          },
+          "resource_type": {
+            "type": "string",
+            "enum": [
+              "course",
+              "documentation",
+              "tutorial",
+              "certification",
+              "book",
+              "exercise",
+              "project",
+              "editorial"
+            ],
+            "title": "Resource Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "pricing_status": {
+            "type": "string",
+            "enum": [
+              "free",
+              "paid",
+              "unknown"
+            ],
+            "title": "Pricing Status"
+          },
+          "cost_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "provenance": {
+            "type": "string",
+            "title": "Provenance"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "disabled"
+            ],
+            "title": "Review Status"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "skill_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skill Slugs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "provider",
+          "canonical_url",
+          "resource_type",
+          "difficulty",
+          "estimated_hours",
+          "pricing_status",
+          "cost_amount",
+          "currency",
+          "description",
+          "provenance",
+          "verified_at",
+          "review_status",
+          "is_active"
+        ],
+        "title": "ResourceOut"
+      },
+      "ResourceReviewIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "disabled"
+            ],
+            "title": "Status"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ResourceReviewIn"
+      },
+      "ResourceUpdateIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "canonical_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Url"
+          },
+          "resource_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "course",
+                  "documentation",
+                  "tutorial",
+                  "certification",
+                  "book",
+                  "exercise",
+                  "project",
+                  "editorial"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "pricing_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "free",
+                  "paid",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricing Status"
+          },
+          "cost_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance"
+          },
+          "skill_slugs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 30,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Slugs"
+          }
+        },
+        "type": "object",
+        "title": "ResourceUpdateIn"
       },
       "ResumeDetail": {
         "properties": {
@@ -8463,7 +10690,7 @@
           "implied": {
             "type": "boolean",
             "title": "Implied",
-            "description": "Only a narrower skill was found (e.g. PostgreSQL \u2192 SQL)"
+            "description": "Only a narrower skill was found (e.g. PostgreSQL → SQL)"
           },
           "sections": {
             "items": {
@@ -8512,6 +10739,895 @@
           "queued"
         ],
         "title": "ResumeUploadOut"
+      },
+      "RoadmapChangeSummary": {
+        "properties": {
+          "new_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Items"
+          },
+          "existing_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Existing Items"
+          },
+          "completed_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Completed Items"
+          },
+          "no_longer_required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Longer Required"
+          },
+          "newly_supported": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Supported"
+          },
+          "newly_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_items",
+          "existing_items",
+          "completed_items",
+          "no_longer_required",
+          "newly_supported",
+          "newly_missing"
+        ],
+        "title": "RoadmapChangeSummary"
+      },
+      "RoadmapCreateIn": {
+        "properties": {
+          "role_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Slug"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "request_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "title": "RoadmapCreateIn"
+      },
+      "RoadmapItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "skill_id": {
+            "type": "integer",
+            "title": "Skill Id"
+          },
+          "skill_slug": {
+            "type": "string",
+            "title": "Skill Slug"
+          },
+          "skill_name": {
+            "type": "string",
+            "title": "Skill Name"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "importance": {
+            "type": "string",
+            "title": "Importance"
+          },
+          "evidence_state": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "related",
+              "missing",
+              "resume_supported",
+              "self_declared",
+              "no_recorded_evidence"
+            ],
+            "title": "Evidence State"
+          },
+          "gap_fraction": {
+            "type": "number",
+            "title": "Gap Fraction"
+          },
+          "priority_weight": {
+            "type": "number",
+            "title": "Priority Weight"
+          },
+          "priority_explanation": {
+            "type": "string",
+            "title": "Priority Explanation"
+          },
+          "learning_objective": {
+            "type": "string",
+            "title": "Learning Objective"
+          },
+          "prerequisites": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Prerequisites"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapResourceOut"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "editorial_guidance": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Guidance"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "is_required": {
+            "type": "boolean",
+            "title": "Is Required"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "carried",
+                  "no_longer_required"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "skill_id",
+          "skill_slug",
+          "skill_name",
+          "position",
+          "importance",
+          "evidence_state",
+          "gap_fraction",
+          "priority_weight",
+          "priority_explanation",
+          "learning_objective",
+          "prerequisites",
+          "resources",
+          "editorial_guidance",
+          "estimated_hours",
+          "status",
+          "is_required",
+          "start_date",
+          "target_date",
+          "completed_at"
+        ],
+        "title": "RoadmapItemOut"
+      },
+      "RoadmapItemPatchIn": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_started",
+                  "in_progress",
+                  "completed",
+                  "skipped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "request_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "title": "RoadmapItemPatchIn"
+      },
+      "RoadmapListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "RoadmapListOut"
+      },
+      "RoadmapMilestoneOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "objective": {
+            "type": "string",
+            "title": "Objective"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "completed_items": {
+            "type": "integer",
+            "title": "Completed Items"
+          },
+          "total_items": {
+            "type": "integer",
+            "title": "Total Items"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "title",
+          "objective",
+          "estimated_hours",
+          "target_date",
+          "progress",
+          "completed_items",
+          "total_items",
+          "items"
+        ],
+        "title": "RoadmapMilestoneOut"
+      },
+      "RoadmapOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_roadmap_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Roadmap Id"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "role",
+              "job"
+            ],
+            "title": "Target Type"
+          },
+          "target": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "superseded",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          },
+          "overall_progress": {
+            "type": "number",
+            "title": "Overall Progress"
+          },
+          "total_items": {
+            "type": "integer",
+            "title": "Total Items"
+          },
+          "completed_items": {
+            "type": "integer",
+            "title": "Completed Items"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "cowork_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cowork Session Id"
+          },
+          "input_snapshot_hash": {
+            "type": "string",
+            "title": "Input Snapshot Hash"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapMilestoneOut"
+            },
+            "type": "array",
+            "title": "Milestones"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoadmapChangeSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_roadmap_id",
+          "target_type",
+          "target",
+          "revision",
+          "status",
+          "is_stale",
+          "overall_progress",
+          "total_items",
+          "completed_items",
+          "generated_at",
+          "user_id",
+          "resume_id",
+          "cowork_session_id",
+          "input_snapshot_hash",
+          "formula",
+          "milestones"
+        ],
+        "title": "RoadmapOut"
+      },
+      "RoadmapRecalculateIn": {
+        "properties": {
+          "role_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Slug"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "request_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "title": "RoadmapRecalculateIn"
+      },
+      "RoadmapResourceOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "canonical_url": {
+            "type": "string",
+            "title": "Canonical Url"
+          },
+          "resource_type": {
+            "type": "string",
+            "enum": [
+              "course",
+              "documentation",
+              "tutorial",
+              "certification",
+              "book",
+              "exercise",
+              "project",
+              "editorial"
+            ],
+            "title": "Resource Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "pricing_status": {
+            "type": "string",
+            "enum": [
+              "free",
+              "paid",
+              "unknown"
+            ],
+            "title": "Pricing Status"
+          },
+          "cost_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "provenance": {
+            "type": "string",
+            "title": "Provenance"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "disabled"
+            ],
+            "title": "Review Status"
+          },
+          "recommendation_reason": {
+            "type": "string",
+            "title": "Recommendation Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "provider",
+          "canonical_url",
+          "resource_type",
+          "difficulty",
+          "estimated_hours",
+          "pricing_status",
+          "cost_amount",
+          "currency",
+          "provenance",
+          "verified_at",
+          "is_active",
+          "review_status",
+          "recommendation_reason"
+        ],
+        "title": "RoadmapResourceOut"
+      },
+      "RoadmapSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_roadmap_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Roadmap Id"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "role",
+              "job"
+            ],
+            "title": "Target Type"
+          },
+          "target": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "superseded",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          },
+          "overall_progress": {
+            "type": "number",
+            "title": "Overall Progress"
+          },
+          "total_items": {
+            "type": "integer",
+            "title": "Total Items"
+          },
+          "completed_items": {
+            "type": "integer",
+            "title": "Completed Items"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_roadmap_id",
+          "target_type",
+          "target",
+          "revision",
+          "status",
+          "is_stale",
+          "overall_progress",
+          "total_items",
+          "completed_items",
+          "generated_at"
+        ],
+        "title": "RoadmapSummaryOut"
       },
       "RoleGapOut": {
         "properties": {
@@ -8676,7 +11792,7 @@
           "name": {
             "type": "string",
             "title": "Name",
-            "description": "Canonical name: summary, education, experience, projects, \u2026"
+            "description": "Canonical name: summary, education, experience, projects, …"
           },
           "heading": {
             "anyOf": [
@@ -8930,6 +12046,145 @@
           "aliases"
         ],
         "title": "SkillDetail"
+      },
+      "SkillDevelopmentEvidenceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "skill_id": {
+            "type": "integer",
+            "title": "Skill Id"
+          },
+          "skill_name": {
+            "type": "string",
+            "title": "Skill Name"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "resume",
+              "cowork",
+              "self_reported"
+            ],
+            "title": "Source Type"
+          },
+          "evidence_state": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "related",
+              "missing",
+              "resume_supported",
+              "self_declared",
+              "no_recorded_evidence"
+            ],
+            "title": "Evidence State"
+          },
+          "previous_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "related",
+                  "missing",
+                  "resume_supported",
+                  "self_declared",
+                  "no_recorded_evidence"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous State"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "cowork_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cowork Session Id"
+          },
+          "proficiency_snapshot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proficiency Snapshot"
+          },
+          "previous_proficiency_snapshot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Proficiency Snapshot"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "skill_id",
+          "skill_name",
+          "source_type",
+          "evidence_state",
+          "previous_state",
+          "resume_id",
+          "cowork_session_id",
+          "proficiency_snapshot",
+          "previous_proficiency_snapshot",
+          "observed_at"
+        ],
+        "title": "SkillDevelopmentEvidenceOut"
+      },
+      "SkillDevelopmentHistoryOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SkillDevelopmentEvidenceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SkillDevelopmentHistoryOut"
       },
       "SkillOut": {
         "properties": {
