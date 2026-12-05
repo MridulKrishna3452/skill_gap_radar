@@ -15,7 +15,7 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 | 2 | Authentication and student profiles | âœ… Complete (2026-11-21) | 0, 1 |
 | 3 | Resume intelligence and semantic job matching | âœ… Complete (2026-12-01; PR #6 merged, three checks passed; Candidate B nDCG@10 = 0.8267) | 1, 2 |
 | 4 | Cowork: evidence-grounded resume improvement | ✅ Complete (PR #7 merged, `503022c`; accessibility confirmed by the owner) | 1, 2, 3 |
-| 5 | Personalized learning roadmaps | 🟡 In progress: implemented and locally verified 2026-12-05; awaiting commit and green CI | 1, 2, 3, 4 |
+| 5 | Personalized learning roadmaps | ✅ Complete (2026-12-05; PR #8, five CI checks passed on `342da38`; merge awaits the owner) | 1, 2, 3, 4 |
 | 6 | Demand forecasting and RAG career assistant | âšª Not started | 1, 3, 4, 5 |
 | 7 | Next.js frontend and complete integration | âšª Not started (reusable frontend foundation begins in Phase 4) | 2, 3, 4, 5, 6 |
 | 8 | Testing, security and deployment | âšª Not started | 0â€“7 |
@@ -614,14 +614,37 @@ remain outstanding.
 - [x] Progress persists and appears on the student's gap report as self-reported
       `learning_status`. It deliberately does not change evidence state or priority
       (`test_role_roadmap_progress_recalculation_and_owner_isolation`).
-- [ ] Phase gate checklist passed. Local items pass (see [docs/metrics.md](docs/metrics.md));
-      green CI on the closing commit is still outstanding.
+- [x] Phase gate checklist passed (record below).
+
+**Gate record (2026-12-05).** PR #8, verified commit `342da3878c1a87fb7af98cdc724feff6f750c99d`,
+[CI run](https://github.com/MridulKrishna3452/skill_gap_radar/actions/runs/47470586195):
+- Web (lint, types, 27 tests, production build): passed.
+- API (Ruff, Mypy, migrations up/down/up, `alembic check`, 457 tests): passed.
+- API Docker build: passed.
+- Cowork and roadmap browser E2E with accessibility (2 journeys, no retries): passed.
+- Secret scan: passed.
+- `docker compose up --build` with `/api/v1/health/ready`: covered by the browser E2E job's
+  isolated stack.
+- Extraction F1 gate: **0.9252**, run locally (the labelled set is private, so CI skips it).
+
+The [first CI run](https://github.com/MridulKrishna3452/skill_gap_radar/actions/runs/47469518073) on `7b6d0e2` failed the browser job: the accessibility scan
+sampled a button halfway through its colour transition. `342da38` makes the scan wait for CSS
+transitions; no rule, viewport or assertion was removed. The automatic retry in that run also
+hit the per-IP public rate limit (one `429`), so a retried browser run can fail for that reason.
+
+Completion means the criteria above are verified. It does not mean the work is merged, deployed
+or production-ready.
 
 **Scope added by the owner's Phase 5 brief (2026-12-05):** job-specific roadmaps, explicit
 milestones, roadmap revisions and skill-evidence history. Design: [docs/learning.md](docs/learning.md).
 
-**Not covered:** the resource catalog and prerequisite graph ship empty until an administrator
-curates them (nothing unverified is seeded), and there is no admin web page.
+**Known limitations** (details in [docs/learning.md](docs/learning.md)):
+- The resource catalog and prerequisite graph are both **empty** until an administrator curates
+  them; nothing unverified is seeded. Until then ordering is by priority only.
+- No admin web page.
+- Roles without a core skill list need enough real postings before they can be planned.
+- No resume picker in the web page, no backfill of evidence history, and approving a resource or
+  prerequisite does not mark existing roadmaps stale.
 
 ---
 
@@ -770,6 +793,7 @@ update, load-test scripts and results, public demo URL.
 | 2026-11-23 | Ranking fixes applied (owner-approved): skill overlap shrunk toward neutral by a prior of two required skills; postings of unknown level score neutral; graduation year from the profile or the resume's education section (ongoing degree = studying); internships alone make a student entry level (`services/resume/experience.py`). Weights and labels unchanged. All 5 resumes now entry level (were mid). Condensed-list nDCG@10 0.446 â†’ 0.687 (each resume up 0.05-0.43; above semantic-only 0.627 and random 0.501). The standard protocol gives 0.449, biased by 24 ungraded postings now in the top 10. 359 tests pass. The criterion stays unticked until the new postings are graded and a gate is set. Still 4 of 6 criteria met. |
 | 2026-11-23 | Independent evaluation preparation started (owner's request): fresh pools `matching_v2` from the updated ranking for the same 5 resumes, 134 postings (58 new, 76 also in v1), covering the updated, semantic-only and skill-score top 10s plus 5 random postings each. A human-only grading page with no drafts, scores, ranks or selection method, in title order. The v1 labels and reports are preserved by checksum. Validation passed. No score computed. Criterion unticked. Still 4 of 6 criteria met. |
 | 2026-12-05 | **Phase 4 reconciled to complete** (PR #7 merged, accessibility confirmed by the owner; remote check results not verified here). **Phase 5 started** on the owner's instruction and implemented: gap reports for role or job, reviewed prerequisite graph and resource catalog, versioned roadmaps with progress and evidence history, migrations `0008` and `0009`, `/roadmaps` web page. Local gates: 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build, migration round trip, extraction F1 0.9252. Not yet committed; CI outstanding, so Phase 5 stays in progress. |
+| 2026-12-05 | **Phase 5 complete.** PR #8 opened; the first CI run failed the browser accessibility scan (colour sampled mid-transition), fixed in `342da38`; all five checks passed on that commit. Merge awaits the owner. Phase 6 not started and needs approval. |
 
 ## Quality and change-separation audit update (2026-12-05)
 

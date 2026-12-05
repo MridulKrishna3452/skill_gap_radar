@@ -4,7 +4,7 @@ This is the living, evidence-backed project record. It separates shipped code fr
 intent and distinguishes local verification from merged CI and production deployment. The
 roadmap remains the source of phase status and acceptance gates: [ROADMAP.md](ROADMAP.md).
 
-## 2026-12-05 - Phase 5 learning roadmaps (implemented, awaiting CI and review)
+## 2026-12-05 - Phase 5 learning roadmaps (complete; PR #8 awaiting merge)
 
 **Added**
 - Gap reports for a target role or job posting, keeping resume, self-declared, Cowork, related
@@ -22,26 +22,20 @@ roadmap remains the source of phase status and acceptance gates: [ROADMAP.md](RO
   evidence history.
 
 **Verified locally:** 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build,
-migrations, extraction gate. Remote CI had not run at commit time. Nothing was deployed.
+migrations, extraction gate.
 
-Phase 4 PR #7 is merged and the owner confirmed accessibility; the status below predates that.
+**Remote CI:** all five checks passed on `342da38` after one fix to the browser accessibility
+test's timing. Nothing was deployed. The resource catalog and prerequisite graph are empty.
 
 ## Project status at 2026-12-05
 
 - Phases 0-3 are complete. Phase 3 was merged to `main` in PR #6 (`4189172`); the recorded
   matching evaluation is Candidate B nDCG@10 **0.8267** on `matching_v3`.
-- Phase 4 Cowork milestones 1-5 are implemented on the current review branch. Fresh local
-  verification: 442 backend tests passed; 15 frontend tests passed; ESLint, TypeScript, production
-  build, Ruff and repository-wide Mypy passed. The isolated synthetic browser flow passed with
-  responsive axe/overflow checks and keyboard reachability assertions. Two initial reruns exposed
-  test assumptions about tab order and waiting for async controls to re-enable; those assertions
-  were corrected and the final run passed. A 37-case synthetic adversarial corpus had 33 expected
-  rejections and 4 expected supported rewrites, all matching expected outcomes. Gitleaks found no
-  matches in the current changed-worktree file scan; that scan did not cover Git history. Remote CI,
-  human screen-reader/device review and semantic assurance remain open. Phase 4 is not declared
-  production-ready or complete; no deployment is claimed.
-- Phases 5-8 are planned, not implemented. Phase 4 has started a reusable Next.js foundation;
-  that does not mean Phase 7 is complete.
+- Phase 4 is complete: PR #7 is merged (`503022c`) and the owner confirmed accessibility.
+  Evidence validation is lexical, with no semantic-equivalence guarantee.
+- Phase 5 is complete and in PR #8, not yet merged.
+- Phases 6-8 are planned, not implemented. Phase 4 started a reusable Next.js foundation; that
+  does not mean Phase 7 is complete. No deployment or production readiness is claimed.
 
 ## 2026-12-05 - Phase 3 vector-text OCR correction
 
