@@ -349,3 +349,16 @@ planned.
   - headings OCR'd without spaces ("TECHNICALSKILLS");
   - missing heading variants ("LEADERSHIP & ACHIEVEMENTS", "ACHIEVEMENTS & CERTIFICATIONS");
   - in Docker, a model cache unreadable by the non-root user.
+
+## Phase 5 design choices
+
+- **Separate prerequisite table.** `Skill.parent_id` is taxonomy hierarchy, not learning order.
+- **Nothing unverified is seeded.** The resource catalog and prerequisite graph start empty; v1
+  editorial steps are shown as editorial guidance.
+- **Mined pairs have no direction.** Co-occurrence only lists candidates; an admin chooses the
+  direction and approves.
+- **Completion is not evidence.** It appears on the gap report as `learning_status` and changes
+  no score, skill or proficiency.
+- **Resource availability does not change priority,** so catalog gaps cannot demote skills.
+- **Revisions are copies.** Recalculation creates a new roadmap and never edits history.
+- **No AI.** Gap, priority and ordering are deterministic.

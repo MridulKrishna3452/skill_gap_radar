@@ -202,6 +202,20 @@ predate 8 skills added the same day.
 Remote CI, manual screen-reader/device review, full keyboard traversal, visual contrast review and semantic evidence validation remain open. No production readiness or deployment is claimed.
 
 
-## Phases 5-8
+## Phase 5: Personalized learning roadmaps (implemented; CI outstanding)
+
+| Measure | Result | Evidence / date |
+|---|---|---|
+| Full API suite | **457 passed** with `RUN_INTEGRATION=1` (255.59 s) | Local Postgres/Redis, 2026-12-05 |
+| Web tests | **27 passed** in 6 files | `npm test`, 2026-12-05 |
+| Browser E2E | **2 journeys passed** (Cowork, roadmap), axe WCAG 2.0/2.1 A/AA and overflow checks at 390/768/1280 px | `npm run e2e`, isolated Compose stack, 2026-12-05 |
+| Static checks and build | Ruff check/format, Mypy (103 files), ESLint, TypeScript, production build passed | 2026-12-05 |
+| Migrations | Down to base, up to `0009`, `alembic check` clean | Test database, 2026-12-05 |
+| Extraction gate (regression) | F1 **0.9252** on 120 postings (threshold 0.89) | `app.cli eval-extraction`, 2026-12-05 |
+| API size | 87 operations on 69 paths (was 70 on 55) | `apps/web/openapi.json`, 2026-12-05 |
+| Ordering test coverage | 122,880 graph and labelling cases | `test_learning_algorithms.py`, 2026-12-05 |
+| Secret scan | No findings in the 44 files of the Phase 5 commit | Gitleaks v8.24.2, 2026-12-05 |
+
+## Phases 6-8
 
 No implementation metrics yet. Each phase adds its metrics here as they are verified.

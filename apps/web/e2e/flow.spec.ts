@@ -198,6 +198,112 @@ test("Cowork user journey, owner isolation, PDF and browser accessibility", asyn
   expect(blockedSuggestions.status()).toBe(409);
 });
 
+test("Learning roadmap journey: resume, gaps, ordering, progress, recalculation", async ({ page }) => {
+  const email = `roadmap-e2e-${randomUUID()}@example.test`;
+  const password = `E2E-only-${randomUUID()}-safe`;
+  const registration = await page.request.post(`${apiBase}/auth/register`, { data: { email, password } });
+  expect(registration.status()).toBe(201);
+  const login = await page.request.post(`${apiBase}/auth/login`, { data: { email, password } });
+  const { access_token: token } = (await login.json()) as { access_token: string };
+  const headers = { Authorization: `Bearer ${token}` };
+
+  // A self-declared skill and a parsed synthetic resume.
+  const declared = await page.request.post(`${apiBase}/me/skills`, { headers, data: { skill: "git", proficiency: 2 } });
+  expect(declared.status()).toBe(201);
+  const upload = await page.request.post(`${apiBase}/resumes`, {
+    headers,
+    multipart: {
+      file: { name: "synthetic-resume.pdf", mimeType: "application/pdf", buffer: await readFile(pdfFixture) },
+    },
+  });
+  expect(upload.status()).toBe(202);
+  await expect
+    .poll(async () => {
+      const response = await page.request.get(`${apiBase}/resumes`, { headers });
+      return ((await response.json()) as Array<{ status: string }>)[0]?.status;
+    }, { timeout: 120_000 })
+    .toBe("parsed");
+
+  await page.goto(`${webBase}/login`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/cowork$/);
+  await page.getByRole("link", { name: "Roadmaps" }).click();
+  await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
+
+  // Gap report for a specific job.
+  const target = page.getByLabel("Target role or job");
+  const option = target.locator("option").filter({ hasText: "E2E Data Engineer" });
+  await expect(option).toHaveCount(1);
+  await target.selectOption((await option.getAttribute("value"))!);
+  await page.getByRole("button", { name: "Gap analysis" }).click();
+  await expect(page.getByRole("heading", { name: /Skills for E2E Data Engineer/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Missing or no recorded evidence/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Supported by evidence/ })).toBeVisible();
+  await inspectResponsiveAccessibility(page);
+
+  // Roadmap: the approved fixture edge puts SQL before Python.
+  await activateWithKeyboard(page.getByRole("button", { name: "Build my roadmap" }));
+  await expect(page.getByText("Your roadmap is ready.")).toBeVisible();
+  const names = await page.getByRole("list", { name: "Milestones in learning order" }).locator("h4").allTextContents();
+  expect(names.indexOf("SQL")).toBeGreaterThanOrEqual(0);
+  expect(names.indexOf("SQL")).toBeLessThan(names.indexOf("Python"));
+  await expect(page.getByRole("link", { name: /Synthetic E2E SQL exercise/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByText(/No verified resource is currently available/).first()).toBeVisible();
+  await inspectResponsiveAccessibility(page);
+
+  // Start, then complete; Escape cancels without saving.
+  const progress = page.getByLabel("Progress for SQL");
+  await progress.selectOption("in_progress");
+  await expect(page.getByText("SQL marked in progress.")).toBeVisible();
+  await progress.selectOption("completed");
+  await expect(page.getByRole("dialog", { name: "Record learning progress?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(progress).toHaveValue("in_progress");
+  await progress.selectOption("completed");
+  await activateWithKeyboard(page.getByRole("button", { name: "Confirm completion" }));
+  await expect(progress).toHaveValue("completed");
+  await expect(page.getByText("SQL: In progress → Completed")).toBeVisible();
+
+  await page.getByLabel("Target date for Python").fill("2027-03-01");
+  await page.getByRole("button", { name: "Save dates for Python" }).click();
+  await expect(page.getByText("Dates saved for Python.")).toBeVisible();
+
+  // New evidence, then recalculate.
+  const added = await page.request.post(`${apiBase}/me/skills`, { headers, data: { skill: "spark", proficiency: 3 } });
+  expect(added.status()).toBe(201);
+  await page.reload();
+  await expect(page.getByText(/Recalculate to use the latest information/)).toBeVisible();
+  await page.getByRole("button", { name: "Recalculate" }).click();
+  await page.getByRole("button", { name: "Create new revision" }).click();
+  const changes = page.getByRole("region", { name: "What changed in this revision" });
+  await expect(changes).toContainText("Now supported by evidence: Spark");
+  await expect(changes).toContainText("Completed work kept: SQL");
+  await expect(page.getByLabel("Progress for SQL")).toHaveValue("completed");
+  await expect(page.getByLabel("Target date for Python")).toHaveValue("2027-03-01");
+  await inspectResponsiveAccessibility(page);
+
+  await page.getByRole("button", { name: "Gap analysis" }).click();
+  await expect(page.getByRole("heading", { name: /Self-declared/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Spark" }).first()).toContainText("Self-declared");
+
+  // History survives, and the earlier revision is read-only.
+  await page.getByRole("button", { name: "History" }).click();
+  await expect(page.getByText("SQL: In progress → Completed")).toBeVisible();
+  await expect(page.getByText(/^Spark: Self-declared/)).toBeVisible();
+  await inspectResponsiveAccessibility(page);
+  await page.getByRole("button", { name: /View revision 1/ }).click();
+  await page.getByRole("button", { name: "Roadmap", exact: true }).click();
+  await expect(page.getByText(/earlier revision. It is read-only/)).toBeVisible();
+  await expect(page.getByLabel("Progress for SQL")).toBeDisabled();
+
+  const skills = (await (await page.request.get(`${apiBase}/me/skills`, { headers })).json()) as Array<{ skill: { slug: string } }>;
+  // Completing SQL never added it to the skill inventory.
+  expect(JSON.stringify(skills)).not.toContain('"sql"');
+});
+
 function extractPdfText(pdfPath: string): string {
   const python = process.env.PYTHON_FOR_E2E ?? process.env.PYTHON ?? "python";
   const result = spawnSync(
@@ -221,6 +327,10 @@ async function inspectResponsiveAccessibility(page: Page): Promise<void> {
   for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }]) {
     await page.setViewportSize(viewport);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Scan settled colours: axe can otherwise sample a button halfway through a CSS transition.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== "running"),
+    );
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

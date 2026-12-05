@@ -18,6 +18,8 @@ from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.models import Resume, Role, Skill, StudentProfile, User, UserSkill
 from app.services.analytics.demand import resolve_window, window_demand
 from app.services.extraction.taxonomy import get_extractor
+from app.services.learning.evidence import record_resume_skill_evidence
+from app.services.learning.roadmaps import mark_user_roadmaps_stale
 from app.services.matching.embeddings import Embedder, resume_text
 from app.services.resume import feedback
 from app.services.resume.analysis import ResumeAnalysis, analyse
@@ -219,6 +221,8 @@ async def process_resume(
             resume.embedding_model = embedder.model_name
             resume.extraction = analysis.source.extraction()
             resume.ocr_spans = analysis.source.spans or None
+            await record_resume_skill_evidence(session, resume)
+            await mark_user_roadmaps_stale(session, user_id)
             await session.commit()
             await session.refresh(resume)
             return resume
@@ -245,6 +249,8 @@ async def confirm_skills(
         raise InvalidInputError(
             f"Not found in this resume: {', '.join(unknown)}", details={"skills": unknown}
         )
+    from app.models import SkillDevelopmentEvidence
+
     rows = (await session.execute(select(Skill.slug, Skill.id).where(Skill.slug.in_(found)))).all()
     ids: dict[str, int] = {str(r[0]): int(r[1]) for r in rows}
     added = updated = 0
@@ -253,14 +259,42 @@ async def confirm_skills(
             select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == ids[slug])
         )
         if row is None:
+            new_row = UserSkill(
+                user_id=user.id, skill_id=ids[slug], proficiency=proficiency, source="resume"
+            )
+            session.add(new_row)
+            await session.flush()
             session.add(
-                UserSkill(
-                    user_id=user.id, skill_id=ids[slug], proficiency=proficiency, source="resume"
+                SkillDevelopmentEvidence(
+                    user_id=user.id,
+                    skill_id=ids[slug],
+                    source_type="resume",
+                    source_key=f"resume:{resume.id}:confirmed:{new_row.id}",
+                    resume_id=resume.id,
+                    evidence_state="resume_supported",
+                    proficiency_snapshot=proficiency,
                 )
             )
             added += 1
         elif row.proficiency != proficiency:
+            prev_prof = row.proficiency
+            prev_state = "resume_supported" if row.source == "resume" else "self_declared"
             row.proficiency = proficiency
+            session.add(
+                SkillDevelopmentEvidence(
+                    user_id=user.id,
+                    skill_id=ids[slug],
+                    source_type="resume",
+                    source_key=f"resume:{resume.id}:confirmed:{row.id}:{uuid.uuid4()}",
+                    resume_id=resume.id,
+                    evidence_state="resume_supported" if row.source == "resume" else prev_state,
+                    previous_state=prev_state,
+                    proficiency_snapshot=proficiency,
+                    previous_proficiency_snapshot=prev_prof,
+                )
+            )
             updated += 1
+    if added or updated:
+        await mark_user_roadmaps_stale(session, user.id)
     await session.flush()
     return {"added": added, "updated": updated}

@@ -78,6 +78,9 @@ def _no_embedding_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 TABLES = (
+    "skill_development_evidence, roadmap_progress_events, roadmap_item_resources, "
+    "roadmap_items, roadmap_milestones, learning_roadmaps, skill_learning_resources, "
+    "learning_resources, skill_prerequisites, "
     "cowork_suggestion_events, cowork_suggestion_evidence, cowork_suggestions, "
     "cowork_user_facts, cowork_annotations, cowork_requirements, cowork_consents, "
     "cowork_versions, cowork_sessions, posting_embeddings, resumes, "

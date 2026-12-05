@@ -111,6 +111,13 @@ python -m app.cli eval-matching --path ../../data/eval_sets/matching_v1.jsonl --
 Design and weights: `docs/decisions.md` (Phase 3). Upload hardening and privacy:
 `docs/security.md`.
 
+## Learning roadmaps (Phase 5)
+
+`/roadmaps` in the web app. Rules, formulas, the admin review workflow and limitations:
+[docs/learning.md](docs/learning.md). No new environment variables or API keys. `docker compose
+up --build` applies migrations `0008` and `0009`. The resource catalog and prerequisite graph
+start empty.
+
 ## Checks
 
 ```bash
@@ -118,6 +125,10 @@ cd apps/api
 ruff check . && ruff format --check . && mypy app
 pytest                         # unit tests
 RUN_INTEGRATION=1 pytest       # + integration tests against real Postgres/Redis
+
+cd ../web
+npm run lint && npm run typecheck && npm test && npm run build
+npm run e2e                    # isolated Docker stack + Playwright browser journeys
 ```
 
 CI (GitHub Actions) runs all of the above, a migration up/down/up round trip, a Docker build and
