@@ -1240,6 +1240,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demand forecasts from the latest run
+         * @description Share of postings that will mention each skill over the next months, with prediction intervals. By default only published forecasts are listed. A skill is published only if its history is long enough and the model beat the seasonal-naive baseline on months it had not seen, with a holdout sMAPE under the threshold. `run.scopes` shows how much usable history each role has, so an empty list can be explained.
+         */
+        get: operations["list_forecasts_api_v1_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/{skill_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast for one skill
+         * @description Returns the forecast with intervals when published. Otherwise returns the reason and the recent monthly history, flagging months that are too small to use and the partial latest month, and never a predicted value.
+         */
+        get: operations["get_forecast_api_v1_forecasts__skill_slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/forecasts/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast run history (admin) */
+        get: operations["list_runs_api_v1_admin_forecasts_runs_get"];
+        put?: never;
+        /**
+         * Queue a forecast run (admin)
+         * @description Recomputes forecasts from the stored demand series. It reads the database only and never calls an external service. Over unchanged data it is a no-op, and only one run executes at a time.
+         */
+        post: operations["start_run_api_v1_admin_forecasts_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant availability, your consent and your remaining budget */
+        get: operations["get_status_api_v1_assistant_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Allow the assistant to use your gap report and roadmap
+         * @description Explicit, revocable consent. Without it the assistant cannot read personal data and none is sent to Anthropic. Granting twice is a no-op.
+         */
+        put: operations["grant_consent_api_v1_assistant_consent_put"];
+        post?: never;
+        /**
+         * Withdraw consent
+         * @description Takes effect immediately: later answers no longer use personal data, and earlier answers that did are left out of the context sent to the model.
+         */
+        delete: operations["withdraw_consent_api_v1_assistant_consent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your conversations, newest first */
+        get: operations["list_sessions_api_v1_assistant_sessions_get"];
+        put?: never;
+        /** Start a conversation */
+        post: operations["create_session_api_v1_assistant_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation with its messages */
+        get: operations["get_session_api_v1_assistant_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a conversation and its messages */
+        delete: operations["delete_session_api_v1_assistant_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/sessions/{session_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a question; the answer streams as server-sent events
+         * @description Events: `message` (ids), `delta` (verified text), `tool` (which lookup ran), `done` (citations, usage, remaining budget) or `error`. Only sentences that passed the number and citation checks are ever sent. Returns 429 when a budget is used up, 503 when the assistant is not configured, 409 when a reply is already in progress.
+         */
+        post: operations["post_message_api_v1_assistant_sessions__session_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your remaining budget and recent usage */
+        get: operations["get_usage_api_v1_assistant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today's assistant spend across all users (admin) */
+        get: operations["admin_usage_api_v1_admin_assistant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild the assistant's search index (admin)
+         * @description Re-reads approved resources, parsed curriculum, counted postings and the help pages. Removes content that is no longer eligible. A no-op when nothing changed.
+         */
+        post: operations["reindex_api_v1_admin_assistant_reindex_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1251,6 +1463,23 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** AdminUsageOut */
+        AdminUsageOut: {
+            /** Day */
+            day: string;
+            /** Requests */
+            requests: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Spend Usd */
+            spend_usd: number;
+            /** Limit Usd */
+            limit_usd: number;
+            /** Users */
+            users: number;
         };
         /** AdminUserCreate */
         AdminUserCreate: {
@@ -1348,6 +1577,22 @@ export interface components {
             /** Case Sensitive Form */
             case_sensitive_form: string | null;
         };
+        /** AssistantStatus */
+        AssistantStatus: {
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason?: "not_configured" | null;
+            /** Model */
+            model?: string | null;
+            consent: components["schemas"]["ConsentOut"];
+            budget: components["schemas"]["BudgetOut"];
+            /**
+             * Notice
+             * @default Your messages are processed by Anthropic's Claude. Answers use only this platform's documents and live data, and every statistic comes from a database lookup.
+             */
+            notice: string;
+        };
         /** AuditOut */
         AuditOut: {
             /** Id */
@@ -1390,6 +1635,27 @@ export interface components {
              */
             file: string;
         };
+        /** BudgetOut */
+        BudgetOut: {
+            /** Messages Used */
+            messages_used: number;
+            /** Messages Limit */
+            messages_limit: number;
+            /** Messages Remaining */
+            messages_remaining: number;
+            /** Tokens Used */
+            tokens_used: number;
+            /** Tokens Limit */
+            tokens_limit: number;
+            /** Tokens Remaining */
+            tokens_remaining: number;
+            /**
+             * Resets At
+             * Format: date-time
+             * @description Budgets reset at this UTC time
+             */
+            resets_at: string;
+        };
         /** CheckOut */
         CheckOut: {
             /** Id */
@@ -1404,6 +1670,19 @@ export interface components {
             message: string;
             /** Advice */
             advice: string | null;
+        };
+        /** CitationOut */
+        CitationOut: {
+            /** N */
+            n: number;
+            /** Source Type */
+            source_type: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+            /** Excerpt */
+            excerpt: string;
         };
         /** ConfirmSkill */
         ConfirmSkill: {
@@ -1429,6 +1708,20 @@ export interface components {
             added: number;
             /** Updated */
             updated: number;
+        };
+        /** ConsentOut */
+        ConsentOut: {
+            /** Active */
+            active: boolean;
+            /** Granted At */
+            granted_at?: string | null;
+            /** Scope */
+            scope: string;
+            /**
+             * Description
+             * @default Lets the assistant read your gap report and roadmap and send a summary of them to Anthropic (Claude) to answer your questions. Your resume text is never sent. You can withdraw at any time.
+             */
+            description: string;
         };
         /** CooccurrenceCandidateOut */
         CooccurrenceCandidateOut: {
@@ -2077,6 +2370,236 @@ export interface components {
             /** Improvements */
             improvements: components["schemas"]["FeedbackItemOut"][];
         };
+        /** ForecastDetail */
+        ForecastDetail: {
+            skill: components["schemas"]["SkillRef"];
+            /** @description Null = all roles */
+            role?: components["schemas"]["RoleRef"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "published" | "not_publishable" | "insufficient_data" | "not_run";
+            /** Reason */
+            reason?: string | null;
+            /** Reason Text */
+            reason_text?: string | null;
+            /**
+             * History Months
+             * @description Consecutive usable months available
+             */
+            history_months: number;
+            /** Required Months */
+            required_months: number;
+            /** First Month */
+            first_month?: string | null;
+            /**
+             * Last Month
+             * @description Last complete month used
+             */
+            last_month?: string | null;
+            /** Last Actual Share */
+            last_actual_share?: number | null;
+            /** Model Name */
+            model_name?: string | null;
+            /** Model Version */
+            model_version?: string | null;
+            /**
+             * Interval Level
+             * @description Coverage the interval aims for
+             */
+            interval_level?: number | null;
+            metrics?: components["schemas"]["ForecastMetrics"] | null;
+            /**
+             * Growth
+             * @description Mean forecast minus mean of the last 3 actual months (share points)
+             */
+            growth?: number | null;
+            /**
+             * Points
+             * @description Empty unless status is 'published'
+             */
+            points?: components["schemas"]["ForecastPointOut"][];
+            /** History */
+            history?: components["schemas"]["HistoryPoint"][];
+        };
+        /** ForecastList */
+        ForecastList: {
+            run: components["schemas"]["ForecastRunOut"] | null;
+            /** Items */
+            items: components["schemas"]["ForecastOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Message */
+            message?: string | null;
+        };
+        /** ForecastMetrics */
+        ForecastMetrics: {
+            /**
+             * Selection Smape
+             * @description Pooled sMAPE (percent) of the chosen model over the rolling-origin backtest
+             */
+            selection_smape?: number | null;
+            /** Selection Mae */
+            selection_mae?: number | null;
+            /**
+             * Baseline Selection Smape
+             * @description Same, for seasonal naive
+             */
+            baseline_selection_smape?: number | null;
+            /**
+             * Holdout Smape
+             * @description sMAPE (percent) on the final holdout months, unseen by model selection
+             */
+            holdout_smape?: number | null;
+            /** Holdout Mae */
+            holdout_mae?: number | null;
+            /** Baseline Holdout Smape */
+            baseline_holdout_smape?: number | null;
+            /**
+             * Backtest Errors
+             * @default 0
+             */
+            backtest_errors: number;
+        };
+        /** ForecastOut */
+        ForecastOut: {
+            skill: components["schemas"]["SkillRef"];
+            /** @description Null = all roles */
+            role?: components["schemas"]["RoleRef"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "published" | "not_publishable" | "insufficient_data" | "not_run";
+            /** Reason */
+            reason?: string | null;
+            /** Reason Text */
+            reason_text?: string | null;
+            /**
+             * History Months
+             * @description Consecutive usable months available
+             */
+            history_months: number;
+            /** Required Months */
+            required_months: number;
+            /** First Month */
+            first_month?: string | null;
+            /**
+             * Last Month
+             * @description Last complete month used
+             */
+            last_month?: string | null;
+            /** Last Actual Share */
+            last_actual_share?: number | null;
+            /** Model Name */
+            model_name?: string | null;
+            /** Model Version */
+            model_version?: string | null;
+            /**
+             * Interval Level
+             * @description Coverage the interval aims for
+             */
+            interval_level?: number | null;
+            metrics?: components["schemas"]["ForecastMetrics"] | null;
+            /**
+             * Growth
+             * @description Mean forecast minus mean of the last 3 actual months (share points)
+             */
+            growth?: number | null;
+            /**
+             * Points
+             * @description Empty unless status is 'published'
+             */
+            points?: components["schemas"]["ForecastPointOut"][];
+        };
+        /** ForecastPointOut */
+        ForecastPointOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /**
+             * Predicted
+             * @description Predicted share of postings mentioning the skill
+             */
+            predicted: number;
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+        };
+        /** ForecastRunAccepted */
+        ForecastRunAccepted: {
+            /**
+             * Queued
+             * @default true
+             */
+            queued: boolean;
+            /**
+             * Detail
+             * @default Queued. Re-running over unchanged data is a no-op.
+             */
+            detail: string;
+        };
+        /** ForecastRunAdminOut */
+        ForecastRunAdminOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /** Trigger */
+            trigger: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data Through */
+            data_through: string | null;
+            /** Model Version */
+            model_version: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Versions */
+            versions: {
+                [key: string]: unknown;
+            };
+        };
+        /** ForecastRunOut */
+        ForecastRunOut: {
+            /** Id */
+            id: number;
+            /** Trigger */
+            trigger: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data Through */
+            data_through: string | null;
+            /** Model Version */
+            model_version: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Scopes */
+            scopes?: components["schemas"]["ScopeStatus"][];
+        };
         /** GapReportOut */
         GapReportOut: {
             /** Id */
@@ -2157,6 +2680,30 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryPoint */
+        HistoryPoint: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Postings */
+            postings: number;
+            /** Postings With Skill */
+            postings_with_skill: number;
+            /** Share */
+            share: number;
+            /**
+             * Usable
+             * @description Has enough postings to count
+             */
+            usable: boolean;
+            /**
+             * Partial
+             * @description Latest month with data; completeness is unknown
+             */
+            partial: boolean;
         };
         /** IngestionRunIn */
         IngestionRunIn: {
@@ -2372,6 +2919,11 @@ export interface components {
             gap_fraction: number;
             /** Priority Weight */
             priority_weight: number;
+            /**
+             * Forecast Growth
+             * @description Published forecast growth in share points; null without a publishable forecast (then the priority is exactly the Phase 5 value)
+             */
+            forecast_growth?: number | null;
             /** Explanation */
             explanation: string;
             /** Core Skill Position */
@@ -2485,6 +3037,50 @@ export interface components {
             /** Last Login At */
             last_login_at: string | null;
             profile?: components["schemas"]["ProfileOut"] | null;
+        };
+        /** MessageIn */
+        MessageIn: {
+            /** Content */
+            content: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "complete" | "streaming" | "cancelled" | "error";
+            /** Error Code */
+            error_code?: string | null;
+            /** Citations */
+            citations?: components["schemas"]["CitationOut"][];
+            /**
+             * Withheld Sentences
+             * @default 0
+             */
+            withheld_sentences: number;
+            /**
+             * Used Personal Context
+             * @default false
+             */
+            used_personal_context: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** MoverOut */
         MoverOut: {
@@ -2971,6 +3567,19 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** ReindexAccepted */
+        ReindexAccepted: {
+            /**
+             * Queued
+             * @default true
+             */
+            queued: boolean;
+            /**
+             * Detail
+             * @default Queued. Reindexing unchanged sources is a no-op.
+             */
+            detail: unknown;
         };
         /** ResourceCreateIn */
         ResourceCreateIn: {
@@ -3554,6 +4163,15 @@ export interface components {
              */
             core_skills: components["schemas"]["SkillRef"][];
         };
+        /** RoleRef */
+        RoleRef: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
         /** RoleRefOut */
         RoleRefOut: {
             /** Id */
@@ -3562,6 +4180,21 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+        };
+        /** ScopeStatus */
+        ScopeStatus: {
+            /** Role Slug */
+            role_slug: string | null;
+            /** Valid Months */
+            valid_months: number;
+            /** Required Months */
+            required_months: number;
+            /** First Month */
+            first_month: string | null;
+            /** Last Complete Month */
+            last_complete_month: string | null;
+            /** Low Sample Months */
+            low_sample_months: number;
         };
         /** SectionOut */
         SectionOut: {
@@ -3603,6 +4236,54 @@ export interface components {
              * @description change_pp / previous share; null if it was 0
              */
             change_rel: number | null;
+        };
+        /** SessionDetail */
+        SessionDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Preview
+             * @description First question, shortened
+             */
+            preview?: string | null;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Preview
+             * @description First question, shortened
+             */
+            preview?: string | null;
         };
         /** SingleMatchOut */
         SingleMatchOut: {
@@ -3839,6 +4520,23 @@ export interface components {
              * @description True when a parse job was queued
              */
             queued: boolean;
+        };
+        /** UsageDay */
+        UsageDay: {
+            /** Day */
+            day: string;
+            /** Messages */
+            messages: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            budget: components["schemas"]["BudgetOut"];
+            /** Recent Days */
+            recent_days: components["schemas"]["UsageDay"][];
         };
         /** UserOut */
         UserOut: {
@@ -6898,6 +7596,381 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_forecasts_api_v1_forecasts_get: {
+        parameters: {
+            query?: {
+                /** @description Role slug; omit for all roles */
+                role?: string | null;
+                status?: "published" | "not_publishable" | "insufficient_data" | "all";
+                /** @description Page size */
+                limit?: number;
+                /** @description Items to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_forecast_api_v1_forecasts__skill_slug__get: {
+        parameters: {
+            query?: {
+                /** @description Role slug; omit for all roles */
+                role?: string | null;
+            };
+            header?: never;
+            path: {
+                skill_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_admin_forecasts_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRunAdminOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_admin_forecasts_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRunAccepted"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_assistant_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatus"];
+                };
+            };
+        };
+    };
+    grant_consent_api_v1_assistant_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+        };
+    };
+    withdraw_consent_api_v1_assistant_consent_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_assistant_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+        };
+    };
+    create_session_api_v1_assistant_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_assistant_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_v1_assistant_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_message_api_v1_assistant_sessions__session_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_api_v1_assistant_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+        };
+    };
+    admin_usage_api_v1_admin_assistant_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUsageOut"];
+                };
+            };
+        };
+    };
+    reindex_api_v1_admin_assistant_reindex_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReindexAccepted"];
                 };
             };
         };

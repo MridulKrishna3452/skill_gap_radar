@@ -32,6 +32,7 @@ from app.models import (
 from app.services.analytics.demand import monthly_totals
 from app.services.forecasting.backtest import ForecastConfig, SeriesResult, evaluate_series
 from app.services.forecasting.series import ScopeHistory, add_months, scope_history, share_series
+from app.services.learning.staleness import mark_role_roadmaps_stale
 
 logger = logging.getLogger(__name__)
 MODEL_VERSION = "forecast-1"
@@ -302,6 +303,49 @@ async def _persist(
         default=None,
     )
     run.summary = _summary(inputs, computed)
+    await _flag_roadmaps_after(session, run_id, computed)
+
+
+def _growth_map(
+    rows: list[tuple[int | None, int, float]],
+) -> dict[tuple[int, int], float]:
+    return {(role, skill): growth for role, skill, growth in rows if role is not None}
+
+
+async def _flag_roadmaps_after(
+    session: AsyncSession, run_id: int, computed: list[ComputedForecast]
+) -> None:
+    """If this run changes which role skills have a published growth (or its size), roadmaps
+    for those roles are out of date: their priorities would now differ."""
+    new = _growth_map(
+        [
+            (c.role_id, c.skill_id, c.result.growth)
+            for c in computed
+            if c.result.publishable and c.result.growth is not None
+        ]
+    )
+    previous_id = await session.scalar(
+        select(ForecastRun.id)
+        .where(ForecastRun.status == "succeeded", ForecastRun.id < run_id)
+        .order_by(ForecastRun.id.desc())
+        .limit(1)
+    )
+    old: dict[tuple[int, int], float] = {}
+    if previous_id is not None:
+        rows = await session.execute(
+            select(SkillForecast.role_id, SkillForecast.skill_id, SkillForecast.growth).where(
+                SkillForecast.run_id == previous_id,
+                SkillForecast.status == "published",
+                SkillForecast.growth.is_not(None),
+            )
+        )
+        old = _growth_map([(r, s, float(g)) for r, s, g in rows.all() if g is not None])
+    changed_roles = {
+        role
+        for role, skill in set(new) | set(old)
+        if abs(new.get((role, skill), 0.0) - old.get((role, skill), 0.0)) > 1e-9
+    }
+    await mark_role_roadmaps_stale(session, changed_roles)
 
 
 # ---- reading ---------------------------------------------------------------------------------

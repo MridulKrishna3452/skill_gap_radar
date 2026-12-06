@@ -118,6 +118,23 @@ ACCESS: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/gap"): USER,
     ("GET", "/api/v1/gap/by-role"): USER,
     ("GET", "/api/v1/gap/reports/{report_id}"): USER,
+    # Phase 6: demand forecasts are public market data; running them is admin only
+    ("GET", "/api/v1/forecasts"): PUBLIC,
+    ("GET", "/api/v1/forecasts/{skill_slug}"): PUBLIC,
+    ("GET", "/api/v1/admin/forecasts/runs"): ADMIN,
+    ("POST", "/api/v1/admin/forecasts/runs"): ADMIN,
+    # Phase 6: the career assistant; every conversation is private to its owner
+    ("GET", "/api/v1/assistant/status"): USER,
+    ("PUT", "/api/v1/assistant/consent"): USER,
+    ("DELETE", "/api/v1/assistant/consent"): USER,
+    ("POST", "/api/v1/assistant/sessions"): USER,
+    ("GET", "/api/v1/assistant/sessions"): USER,
+    ("GET", "/api/v1/assistant/sessions/{session_id}"): USER,
+    ("DELETE", "/api/v1/assistant/sessions/{session_id}"): USER,
+    ("POST", "/api/v1/assistant/sessions/{session_id}/messages"): USER,
+    ("GET", "/api/v1/assistant/usage"): USER,
+    ("GET", "/api/v1/admin/assistant/usage"): ADMIN,
+    ("POST", "/api/v1/admin/assistant/reindex"): ADMIN,
     # ingestion
     ("GET", "/api/v1/sources"): ADMIN,
     ("POST", "/api/v1/ingestion/runs"): ADMIN,
@@ -181,6 +198,7 @@ async def _fixtures(factory: Factory, make_user: Any) -> dict[str, Any]:
 def _url(path: str, ids: dict[str, Any], target_user: str) -> str:
     values = {
         "slug": "python",
+        "skill_slug": "python",
         "job_id": "1",
         "report_id": "1",
         "run_id": "1",

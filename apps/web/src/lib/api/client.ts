@@ -8,6 +8,7 @@ export class ApiError extends Error {
   status: number;
   code: string;
   requestId?: string;
+  details?: unknown;
 
   constructor(status: number, body: ApiErrorBody) {
     super(body.error?.message ?? "The request could not be completed.");
@@ -15,6 +16,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body.error?.code ?? "request_failed";
     this.requestId = body.error?.request_id;
+    this.details = body.error?.details;
   }
 }
 
@@ -94,6 +96,16 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return decode<T>(await send(path, options));
+}
+
+/**
+ * POST that returns the raw response for a server-sent-event stream. Errors that happen before
+ * the stream starts (401, 429, 503, 409) are thrown as ApiError like any other request.
+ */
+export async function apiStream(path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
+  const response = await send(path, { method: "POST", body, signal, headers: { Accept: "text/event-stream" } });
+  if (!response.ok) throw await toApiError(response);
+  return response;
 }
 
 export async function apiDownload(

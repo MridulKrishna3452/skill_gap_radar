@@ -219,6 +219,11 @@ class LearningGapSkillOut(BaseModel):
     demand_postings: int | None
     gap_fraction: float
     priority_weight: float
+    forecast_growth: float | None = Field(
+        None,
+        description="Published forecast growth in share points; null without a publishable "
+        "forecast (then the priority is exactly the Phase 5 value)",
+    )
     explanation: str
     core_skill_position: int | None
     reviewed_resource_count: int = 0

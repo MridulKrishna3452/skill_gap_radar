@@ -31,10 +31,12 @@ from app.models import (
 )
 from app.services.analytics.demand import resolve_window, window_demand
 from app.services.extraction.service import extract_postings
+from app.services.forecasting.service import published_growth
 from app.services.learning.algorithms import gap_fraction, priority_weight
 
 GAP_FORMULA = (
-    "Role: gap_fraction * (role_weight + observed_demand_share); "
+    "Role: gap_fraction * (role_weight + observed_demand_share + 0.5 * forecast growth), where "
+    "forecast growth counts only for a published forecast and only when positive; "
     "job: gap_fraction * requirement_weight. Supported resume mentions retain a 0.5 "
     "learning gap because a mention is not proof of mastery; related=0.75; no recorded "
     "evidence=1. Self-reported proficiency uses max(0.2, (5-proficiency)/5). "
@@ -289,6 +291,10 @@ async def build_gap_report(
             if req.skill_id is not None
         }
 
+    growth_by_skill: dict[int, float] = {}
+    if role is not None:
+        growth_by_skill = await published_growth(session, role.id, sorted(target_ids))
+
     # Shown beside each gap. It never changes the weight: a hole in our catalog must not
     # demote a skill the target needs.
     count_rows = await session.execute(
@@ -369,11 +375,14 @@ async def build_gap_report(
         demand_entry = demand_by_skill.get(skill.id) if not low_sample else None
         demand_share = demand_entry[0] if demand_entry else None
         demand_count = demand_entry[1] if demand_entry else None
+        growth = growth_by_skill.get(skill.id) if target["type"] == "role" else None
         weight = priority_weight(
             target_type=str(target["type"]),
             importance=importance,
             gap=gap,
             demand_share=demand_share,
+            forecast_growth=growth,
+            growth_weight=settings.FORECAST_GROWTH_WEIGHT,
         )
         if state == "self_declared":
             explanation = (
@@ -419,6 +428,11 @@ async def build_gap_report(
                 " Market demand is below the configured sample minimum, so demand was not "
                 "used in the priority."
             )
+        if growth is not None and growth > 0:
+            explanation += (
+                f" A published forecast expects its share of postings to rise by about "
+                f"{growth * 100:.1f} percentage points, which raises its priority."
+            )
         mapped.append(
             {
                 "skill_id": skill.id,
@@ -432,6 +446,7 @@ async def build_gap_report(
                 "demand_postings": demand_count,
                 "gap_fraction": gap,
                 "priority_weight": weight,
+                "forecast_growth": growth,
                 "explanation": explanation,
                 "core_skill_position": core_position,
                 "reviewed_resource_count": resource_counts.get(skill.id, 0),

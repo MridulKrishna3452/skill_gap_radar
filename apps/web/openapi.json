@@ -5025,6 +5025,527 @@
           }
         }
       }
+    },
+    "/api/v1/forecasts": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Demand forecasts from the latest run",
+        "description": "Share of postings that will mention each skill over the next months, with prediction intervals. By default only published forecasts are listed. A skill is published only if its history is long enough and the model beat the seasonal-naive baseline on months it had not seen, with a holdout sMAPE under the threshold. `run.scopes` shows how much usable history each role has, so an empty list can be explained.",
+        "operationId": "list_forecasts_api_v1_forecasts_get",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Role slug; omit for all roles",
+              "title": "Role"
+            },
+            "description": "Role slug; omit for all roles"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "published",
+                "not_publishable",
+                "insufficient_data",
+                "all"
+              ],
+              "type": "string",
+              "default": "published",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Page size",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "description": "Items to skip",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Items to skip"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/forecasts/{skill_slug}": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Forecast for one skill",
+        "description": "Returns the forecast with intervals when published. Otherwise returns the reason and the recent monthly history, flagging months that are too small to use and the partial latest month, and never a predicted value.",
+        "operationId": "get_forecast_api_v1_forecasts__skill_slug__get",
+        "parameters": [
+          {
+            "name": "skill_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Skill Slug"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Role slug; omit for all roles",
+              "title": "Role"
+            },
+            "description": "Role slug; omit for all roles"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/forecasts/runs": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Forecast run history (admin)",
+        "operationId": "list_runs_api_v1_admin_forecasts_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ForecastRunAdminOut"
+                  },
+                  "title": "Response List Runs Api V1 Admin Forecasts Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Queue a forecast run (admin)",
+        "description": "Recomputes forecasts from the stored demand series. It reads the database only and never calls an external service. Over unchanged data it is a no-op, and only one run executes at a time.",
+        "operationId": "start_run_api_v1_admin_forecasts_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastRunAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/status": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Assistant availability, your consent and your remaining budget",
+        "operationId": "get_status_api_v1_assistant_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/consent": {
+      "put": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Allow the assistant to use your gap report and roadmap",
+        "description": "Explicit, revocable consent. Without it the assistant cannot read personal data and none is sent to Anthropic. Granting twice is a no-op.",
+        "operationId": "grant_consent_api_v1_assistant_consent_put",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Withdraw consent",
+        "description": "Takes effect immediately: later answers no longer use personal data, and earlier answers that did are left out of the context sent to the model.",
+        "operationId": "withdraw_consent_api_v1_assistant_consent_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/sessions": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Your conversations, newest first",
+        "operationId": "list_sessions_api_v1_assistant_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Sessions Api V1 Assistant Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Start a conversation",
+        "operationId": "create_session_api_v1_assistant_sessions_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "A conversation with its messages",
+        "operationId": "get_session_api_v1_assistant_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Delete a conversation and its messages",
+        "operationId": "delete_session_api_v1_assistant_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/sessions/{session_id}/messages": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Ask a question; the answer streams as server-sent events",
+        "description": "Events: `message` (ids), `delta` (verified text), `tool` (which lookup ran), `done` (citations, usage, remaining budget) or `error`. Only sentences that passed the number and citation checks are ever sent. Returns 429 when a budget is used up, 503 when the assistant is not configured, 409 when a reply is already in progress.",
+        "operationId": "post_message_api_v1_assistant_sessions__session_id__messages_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/usage": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Your remaining budget and recent usage",
+        "operationId": "get_usage_api_v1_assistant_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant/usage": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Today's assistant spend across all users (admin)",
+        "operationId": "admin_usage_api_v1_admin_assistant_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant/reindex": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Rebuild the assistant's search index (admin)",
+        "description": "Re-reads approved resources, parsed curriculum, counted postings and the help pages. Removes content that is no longer eligible. A no-op when nothing changed.",
+        "operationId": "reindex_api_v1_admin_assistant_reindex_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReindexAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5044,6 +5565,49 @@
           "password"
         ],
         "title": "AccountDeleteIn"
+      },
+      "AdminUsageOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "spend_usd": {
+            "type": "number",
+            "title": "Spend Usd"
+          },
+          "limit_usd": {
+            "type": "number",
+            "title": "Limit Usd"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "spend_usd",
+          "limit_usd",
+          "users"
+        ],
+        "title": "AdminUsageOut"
       },
       "AdminUserCreate": {
         "properties": {
@@ -5293,6 +5857,55 @@
         ],
         "title": "AliasOut"
       },
+      "AssistantStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "not_configured"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentOut"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetOut"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "Your messages are processed by Anthropic's Claude. Answers use only this platform's documents and live data, and every statistic comes from a database lookup."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "consent",
+          "budget"
+        ],
+        "title": "AssistantStatus"
+      },
       "AuditOut": {
         "properties": {
           "id": {
@@ -5414,6 +6027,51 @@
         ],
         "title": "Body_upload_curriculum_api_v1_programs__program_id__curriculum_post"
       },
+      "BudgetOut": {
+        "properties": {
+          "messages_used": {
+            "type": "integer",
+            "title": "Messages Used"
+          },
+          "messages_limit": {
+            "type": "integer",
+            "title": "Messages Limit"
+          },
+          "messages_remaining": {
+            "type": "integer",
+            "title": "Messages Remaining"
+          },
+          "tokens_used": {
+            "type": "integer",
+            "title": "Tokens Used"
+          },
+          "tokens_limit": {
+            "type": "integer",
+            "title": "Tokens Limit"
+          },
+          "tokens_remaining": {
+            "type": "integer",
+            "title": "Tokens Remaining"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At",
+            "description": "Budgets reset at this UTC time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages_used",
+          "messages_limit",
+          "messages_remaining",
+          "tokens_used",
+          "tokens_limit",
+          "tokens_remaining",
+          "resets_at"
+        ],
+        "title": "BudgetOut"
+      },
       "CheckOut": {
         "properties": {
           "id": {
@@ -5458,6 +6116,45 @@
           "advice"
         ],
         "title": "CheckOut"
+      },
+      "CitationOut": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "source_type",
+          "title",
+          "excerpt"
+        ],
+        "title": "CitationOut"
       },
       "ConfirmSkill": {
         "properties": {
@@ -5521,6 +6218,41 @@
           "updated"
         ],
         "title": "ConfirmSkillsOut"
+      },
+      "ConsentOut": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "granted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted At"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": "Lets the assistant read your gap report and roadmap and send a summary of them to Anthropic (Claude) to answer your questions. Your resume text is never sent. You can withdraw at any time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "scope"
+        ],
+        "title": "ConsentOut"
       },
       "CooccurrenceCandidateOut": {
         "properties": {
@@ -7178,6 +7910,680 @@
         ],
         "title": "FeedbackOut"
       },
+      "ForecastDetail": {
+        "properties": {
+          "skill": {
+            "$ref": "#/components/schemas/SkillRef"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = all roles"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "not_publishable",
+              "insufficient_data",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Text"
+          },
+          "history_months": {
+            "type": "integer",
+            "title": "History Months",
+            "description": "Consecutive usable months available"
+          },
+          "required_months": {
+            "type": "integer",
+            "title": "Required Months"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month",
+            "description": "Last complete month used"
+          },
+          "last_actual_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Actual Share"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "interval_level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Level",
+            "description": "Coverage the interval aims for"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth",
+            "description": "Mean forecast minus mean of the last 3 actual months (share points)"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointOut"
+            },
+            "type": "array",
+            "title": "Points",
+            "description": "Empty unless status is 'published'"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill",
+          "status",
+          "history_months",
+          "required_months"
+        ],
+        "title": "ForecastDetail"
+      },
+      "ForecastList": {
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ForecastList"
+      },
+      "ForecastMetrics": {
+        "properties": {
+          "selection_smape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Smape",
+            "description": "Pooled sMAPE (percent) of the chosen model over the rolling-origin backtest"
+          },
+          "selection_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Mae"
+          },
+          "baseline_selection_smape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Selection Smape",
+            "description": "Same, for seasonal naive"
+          },
+          "holdout_smape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout Smape",
+            "description": "sMAPE (percent) on the final holdout months, unseen by model selection"
+          },
+          "holdout_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout Mae"
+          },
+          "baseline_holdout_smape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Holdout Smape"
+          },
+          "backtest_errors": {
+            "type": "integer",
+            "title": "Backtest Errors",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ForecastMetrics"
+      },
+      "ForecastOut": {
+        "properties": {
+          "skill": {
+            "$ref": "#/components/schemas/SkillRef"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = all roles"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "not_publishable",
+              "insufficient_data",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Text"
+          },
+          "history_months": {
+            "type": "integer",
+            "title": "History Months",
+            "description": "Consecutive usable months available"
+          },
+          "required_months": {
+            "type": "integer",
+            "title": "Required Months"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month",
+            "description": "Last complete month used"
+          },
+          "last_actual_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Actual Share"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "interval_level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Level",
+            "description": "Coverage the interval aims for"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth",
+            "description": "Mean forecast minus mean of the last 3 actual months (share points)"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointOut"
+            },
+            "type": "array",
+            "title": "Points",
+            "description": "Empty unless status is 'published'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill",
+          "status",
+          "history_months",
+          "required_months"
+        ],
+        "title": "ForecastOut"
+      },
+      "ForecastPointOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "predicted": {
+            "type": "number",
+            "title": "Predicted",
+            "description": "Predicted share of postings mentioning the skill"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "predicted",
+          "lower",
+          "upper"
+        ],
+        "title": "ForecastPointOut"
+      },
+      "ForecastRunAccepted": {
+        "properties": {
+          "queued": {
+            "type": "boolean",
+            "title": "Queued",
+            "default": true
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": "Queued. Re-running over unchanged data is a no-op."
+          }
+        },
+        "type": "object",
+        "title": "ForecastRunAccepted"
+      },
+      "ForecastRunAdminOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Summary"
+          },
+          "versions": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "started_at",
+          "finished_at",
+          "data_through",
+          "model_version",
+          "error_code",
+          "summary",
+          "versions"
+        ],
+        "title": "ForecastRunAdminOut"
+      },
+      "ForecastRunOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeStatus"
+            },
+            "type": "array",
+            "title": "Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trigger",
+          "finished_at",
+          "data_through",
+          "model_version",
+          "config",
+          "counts"
+        ],
+        "title": "ForecastRunOut"
+      },
       "GapReportOut": {
         "properties": {
           "id": {
@@ -7374,6 +8780,47 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HistoryPoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "postings": {
+            "type": "integer",
+            "title": "Postings"
+          },
+          "postings_with_skill": {
+            "type": "integer",
+            "title": "Postings With Skill"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "usable": {
+            "type": "boolean",
+            "title": "Usable",
+            "description": "Has enough postings to count"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial",
+            "description": "Latest month with data; completeness is unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "postings",
+          "postings_with_skill",
+          "share",
+          "usable",
+          "partial"
+        ],
+        "title": "HistoryPoint"
       },
       "IngestionRunIn": {
         "properties": {
@@ -8081,6 +9528,18 @@
             "type": "number",
             "title": "Priority Weight"
           },
+          "forecast_growth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Growth",
+            "description": "Published forecast growth in share points; null without a publishable forecast (then the priority is exactly the Phase 5 value)"
+          },
           "explanation": {
             "type": "string",
             "title": "Explanation"
@@ -8371,6 +9830,94 @@
           "last_login_at"
         ],
         "title": "MeOut"
+      },
+      "MessageIn": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "MessageIn"
+      },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "streaming",
+              "cancelled",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "withheld_sentences": {
+            "type": "integer",
+            "title": "Withheld Sentences",
+            "default": 0
+          },
+          "used_personal_context": {
+            "type": "boolean",
+            "title": "Used Personal Context",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "content",
+          "status",
+          "created_at"
+        ],
+        "title": "MessageOut"
       },
       "MoverOut": {
         "properties": {
@@ -9814,6 +11361,21 @@
           "password"
         ],
         "title": "RegisterIn"
+      },
+      "ReindexAccepted": {
+        "properties": {
+          "queued": {
+            "type": "boolean",
+            "title": "Queued",
+            "default": true
+          },
+          "detail": {
+            "title": "Detail",
+            "default": "Queued. Reindexing unchanged sources is a no-op."
+          }
+        },
+        "type": "object",
+        "title": "ReindexAccepted"
       },
       "ResourceCreateIn": {
         "properties": {
@@ -11764,6 +13326,29 @@
         ],
         "title": "RoleOut"
       },
+      "RoleRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "RoleRef"
+      },
       "RoleRefOut": {
         "properties": {
           "id": {
@@ -11786,6 +13371,67 @@
           "name"
         ],
         "title": "RoleRefOut"
+      },
+      "ScopeStatus": {
+        "properties": {
+          "role_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Slug"
+          },
+          "valid_months": {
+            "type": "integer",
+            "title": "Valid Months"
+          },
+          "required_months": {
+            "type": "integer",
+            "title": "Required Months"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_complete_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Complete Month"
+          },
+          "low_sample_months": {
+            "type": "integer",
+            "title": "Low Sample Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_slug",
+          "valid_months",
+          "required_months",
+          "first_month",
+          "last_complete_month",
+          "low_sample_months"
+        ],
+        "title": "ScopeStatus"
       },
       "SectionOut": {
         "properties": {
@@ -11878,6 +13524,90 @@
           "change_rel"
         ],
         "title": "SeriesPointOut"
+      },
+      "SessionDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview",
+            "description": "First question, shortened"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "messages"
+        ],
+        "title": "SessionDetail"
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview",
+            "description": "First question, shortened"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SessionOut"
       },
       "SingleMatchOut": {
         "properties": {
@@ -12552,6 +14282,54 @@
           "queued"
         ],
         "title": "UploadResponse"
+      },
+      "UsageDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "messages",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "UsageDay"
+      },
+      "UsageOut": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetOut"
+          },
+          "recent_days": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "type": "array",
+            "title": "Recent Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget",
+          "recent_days"
+        ],
+        "title": "UsageOut"
       },
       "UserOut": {
         "properties": {

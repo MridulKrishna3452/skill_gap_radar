@@ -14,6 +14,17 @@ IMPORTANCE_WEIGHT = {
 }
 EVIDENCE_GAP = {"supported": 0.5, "resume_supported": 0.5, "related": 0.75, "missing": 1.0}
 MIN_SELF_REPORTED_GAP = 0.2
+# Forecast growth is in share points (0.03 = three percentage points). Only rising demand
+# counts, and a single skill cannot add more than this, so one noisy forecast cannot dominate.
+GROWTH_CAP = 0.25
+DEFAULT_GROWTH_WEIGHT = 0.5
+
+
+def growth_term(growth: float | None, weight: float = DEFAULT_GROWTH_WEIGHT) -> float:
+    """lambda * clamp(growth, 0, GROWTH_CAP); zero without a publishable forecast."""
+    if growth is None:
+        return 0.0
+    return weight * min(max(growth, 0.0), GROWTH_CAP)
 
 
 def gap_fraction(evidence_state: str, proficiency: int | None = None) -> float:
@@ -36,16 +47,23 @@ def priority_weight(
     importance: str,
     gap: float,
     demand_share: float | None,
+    forecast_growth: float | None = None,
+    growth_weight: float = DEFAULT_GROWTH_WEIGHT,
 ) -> float:
     """Weight job gaps by requirement importance; add observed demand for role gaps.
 
     Job formula: gap_fraction * requirement_weight.
-    Role formula: gap_fraction * (role_skill_weight + observed_demand_share).
-    For low-sample or absent demand, demand_share is None and contributes zero.
+    Role formula: gap_fraction * (role_skill_weight + observed_demand_share
+    + growth_weight * clamp(forecast_growth, 0, GROWTH_CAP)).
+    For low-sample or absent demand, demand_share is None and contributes zero. Forecast growth
+    is passed only for a publishable forecast; without one it is None and the result is exactly
+    the Phase 5 value.
     """
     base = IMPORTANCE_WEIGHT.get(importance, IMPORTANCE_WEIGHT["unspecified"])
     demand_factor = (demand_share or 0.0) if target_type == "role" else 0.0
     factor = base + demand_factor
+    if target_type == "role":
+        factor += growth_term(forecast_growth, growth_weight)
     return round(gap * factor, 8)
 
 

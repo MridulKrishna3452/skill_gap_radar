@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, BriefcaseBusiness, FileText, LogOut, Radar } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, FileText, LineChart, LogOut, MessageCircle, Radar } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ const navigation = [
   { href: "/resumes", label: "Resumes", Icon: FileText },
   { href: "/jobs", label: "Jobs", Icon: BriefcaseBusiness },
   { href: "/roadmaps", label: "Roadmaps", Icon: BookOpen },
+  { href: "/forecasts", label: "Forecasts", Icon: LineChart },
+  { href: "/assistant", label: "Assistant", Icon: MessageCircle },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
