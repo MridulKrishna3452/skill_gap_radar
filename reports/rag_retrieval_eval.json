@@ -1,0 +1,57 @@
+{
+ "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+ "corpus": "synthetic fixture corpus (tests/fixtures/rag)",
+ "results": [
+  {
+   "mode": "text",
+   "recall_at_5": 0.3235294117647059,
+   "mrr": 0.3235294117647059,
+   "no_answer_correct": 1.0,
+   "answerable": 34,
+   "unanswerable": 3,
+   "misses": [
+    "difference between threads and asyncio",
+    "what is an inner join versus a left join",
+    "how to run my app on a cluster and scale it",
+    "managing component state in a web user interface",
+    "catching type errors before running javascript",
+    "running code without owning servers",
+    "define cloud resources in code files",
+    "train a neural network on a gpu",
+    "what causes a deadlock",
+    "why do packets get lost and how does tcp recover",
+    "automatically test and deploy every commit",
+    "designing a service for millions of users",
+    "how should api endpoints return errors and pages",
+    "how do attackers inject malicious input into a website",
+    "filling missing values in a csv table",
+    "processing terabytes of data across many machines",
+    "handling a stream of events in real time",
+    "how to practise for a coding interview",
+    "write backend microservices in java",
+    "lightweight threads and channels for servers",
+    "turn text into vectors for semantic search",
+    "what does the assistant send to anthropic and can I withdraw consent",
+    "how is the job match score calculated"
+   ]
+  },
+  {
+   "mode": "vector",
+   "recall_at_5": 1.0,
+   "mrr": 0.9705882352941176,
+   "no_answer_correct": 1.0,
+   "answerable": 34,
+   "unanswerable": 3,
+   "misses": []
+  },
+  {
+   "mode": "hybrid",
+   "recall_at_5": 1.0,
+   "mrr": 0.9705882352941176,
+   "no_answer_correct": 1.0,
+   "answerable": 34,
+   "unanswerable": 3,
+   "misses": []
+  }
+ ]
+}

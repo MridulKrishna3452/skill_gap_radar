@@ -14,6 +14,8 @@ eval-extraction      precision / recall / F1 on a labelled set (optionally calib
 import-esco          link curated skills to ESCO concepts from the ESCO skills CSV
 create-user          create an account (e.g. the first admin); password from a prompt or stdin
 embed-postings       compute embeddings for new or changed postings (matching)
+index-corpus         build or refresh the assistant's search index (shared sources only)
+run-forecast         compute demand forecasts from the stored demand series
 analyse-resume       analyse a local resume file; prints an anonymised summary
 export-match-pool    write postings to grade for the matching relevance set
 eval-matching        matching nDCG@k on a graded relevance set (optionally gated)
@@ -322,6 +324,21 @@ async def cmd_embed_postings(factory: Factory, args: argparse.Namespace) -> None
     _print({"embedded": done, "model": embedder.model_name})
 
 
+async def cmd_index_corpus(factory: Factory, args: argparse.Namespace) -> None:
+    from app.services.matching.embeddings import get_embedder
+    from app.services.rag.indexer import reindex
+
+    embedder = get_embedder(get_settings())
+    stats = await reindex(factory, embedder, args.source or None)
+    _print({**stats.as_dict(), "model": embedder.model_name})
+
+
+async def cmd_run_forecast(factory: Factory, _: argparse.Namespace) -> None:
+    from app.services.forecasting.service import run_forecast
+
+    _print(await run_forecast(factory, get_settings(), trigger="manual"))
+
+
 def cmd_analyse_resume(args: argparse.Namespace) -> None:
     """Analyse a local resume file and print an anonymised summary: no resume text and no
     contact values, only what was found."""
@@ -508,6 +525,8 @@ ASYNC_COMMANDS: dict[str, Callable[[Factory, argparse.Namespace], Awaitable[None
     "embed-postings": cmd_embed_postings,
     "export-match-pool": cmd_export_match_pool,
     "eval-matching": cmd_eval_matching,
+    "index-corpus": cmd_index_corpus,
+    "run-forecast": cmd_run_forecast,
 }
 
 
@@ -569,6 +588,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("embed-postings")
     p.add_argument("--limit", type=int, help="embed at most this many postings")
+
+    p = sub.add_parser("index-corpus")
+    p.add_argument(
+        "--source",
+        action="append",
+        choices=["learning_resource", "curriculum_unit", "job_posting", "platform_doc"],
+        help="limit to a source type (repeatable)",
+    )
+
+    sub.add_parser("run-forecast")
 
     p = sub.add_parser("analyse-resume")
     p.add_argument("--path", required=True)

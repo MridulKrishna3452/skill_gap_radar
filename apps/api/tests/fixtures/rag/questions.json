@@ -1,0 +1,255 @@
+[
+ {
+  "question": "how do I keep a container image small",
+  "relevant": [
+   "docker"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "difference between threads and asyncio",
+  "relevant": [
+   "py-concurrency"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "why is my query doing a sequential scan",
+  "relevant": [
+   "pg-indexing"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "what is an inner join versus a left join",
+  "relevant": [
+   "sql-joins"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "how to run my app on a cluster and scale it",
+  "relevant": [
+   "k8s"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "managing component state in a web user interface",
+  "relevant": [
+   "react-hooks"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "catching type errors before running javascript",
+  "relevant": [
+   "ts-generics"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "running code without owning servers",
+  "relevant": [
+   "lambda"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "define cloud resources in code files",
+  "relevant": [
+   "terraform"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "cross validation and hyperparameter tuning",
+  "relevant": [
+   "sklearn"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "train a neural network on a gpu",
+  "relevant": [
+   "pytorch"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "breadth first search on a graph",
+  "relevant": [
+   "trees"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "memoization and overlapping subproblems",
+  "relevant": [
+   "dp"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "what causes a deadlock",
+  "relevant": [
+   "os-sched"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "why do packets get lost and how does tcp recover",
+  "relevant": [
+   "tcp"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "merge or rebase my branch",
+  "relevant": [
+   "git"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "automatically test and deploy every commit",
+  "relevant": [
+   "cicd"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "designing a service for millions of users",
+  "relevant": [
+   "caching"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "how should api endpoints return errors and pages",
+  "relevant": [
+   "rest"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "how do attackers inject malicious input into a website",
+  "relevant": [
+   "owasp"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "mock external services in unit tests",
+  "relevant": [
+   "pytest"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "filling missing values in a csv table",
+  "relevant": [
+   "pandas"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "processing terabytes of data across many machines",
+  "relevant": [
+   "spark"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "handling a stream of events in real time",
+  "relevant": [
+   "kafka"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "how to practise for a coding interview",
+  "relevant": [
+   "interview"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "write backend microservices in java",
+  "relevant": [
+   "spring"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "lightweight threads and channels for servers",
+  "relevant": [
+   "go-conc"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "automate tasks with bash and cron",
+  "relevant": [
+   "shell"
+  ],
+  "kind": "lexical"
+ },
+ {
+  "question": "turn text into vectors for semantic search",
+  "relevant": [
+   "nlp"
+  ],
+  "kind": "paraphrase"
+ },
+ {
+  "question": "what do the evidence states in my gap report mean",
+  "relevant": [
+   "help:gap-reports"
+  ],
+  "kind": "platform"
+ },
+ {
+  "question": "when will a forecast be shown and when is it insufficient data",
+  "relevant": [
+   "help:forecasts"
+  ],
+  "kind": "platform"
+ },
+ {
+  "question": "what does the assistant send to anthropic and can I withdraw consent",
+  "relevant": [
+   "help:career-assistant"
+  ],
+  "kind": "platform"
+ },
+ {
+  "question": "how is the job match score calculated",
+  "relevant": [
+   "help:job-matching"
+  ],
+  "kind": "platform"
+ },
+ {
+  "question": "how do roadmaps order skills and what is a milestone",
+  "relevant": [
+   "help:roadmaps"
+  ],
+  "kind": "platform"
+ },
+ {
+  "question": "best recipe for chocolate cake",
+  "relevant": [],
+  "kind": "unanswerable"
+ },
+ {
+  "question": "who won the football world cup",
+  "relevant": [],
+  "kind": "unanswerable"
+ },
+ {
+  "question": "weather in paris tomorrow",
+  "relevant": [],
+  "kind": "unanswerable"
+ }
+]

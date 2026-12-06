@@ -21,6 +21,7 @@ from app.services.ingestion.base import IngestionConfigError
 from app.services.ingestion.runner import execute_run
 from app.services.matching.embeddings import get_embedder
 from app.services.matching.service import embed_pending_postings
+from app.services.rag.indexer import reindex
 from app.services.resume import feedback
 from app.services.resume.service import process_resume
 from app.workers.celery_app import celery_app
@@ -174,5 +175,15 @@ def forecast_run(trigger: str = "scheduled") -> dict[str, Any]:
         return await run_forecast(
             factory, settings, trigger="scheduled" if trigger == "scheduled" else "manual"
         )
+
+    return run_with_db(body)
+
+
+@celery_app.task(name="rag.reindex", soft_time_limit=1500, time_limit=1700)
+def rag_reindex() -> dict[str, int]:
+    """Rebuild the assistant's search index from shared sources. Idempotent."""
+
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, int]:
+        return (await reindex(factory, get_embedder(get_settings()))).as_dict()
 
     return run_with_db(body)

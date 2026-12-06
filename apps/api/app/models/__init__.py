@@ -33,6 +33,7 @@ from app.models.learning import (
     SkillLearningResource,
     SkillPrerequisite,
 )
+from app.models.rag import RagChunk, RagDocument
 from app.models.resumes import PostingEmbedding, Resume
 from app.models.taxonomy import LearningContent, Role, RoleSkill, Skill, SkillAlias
 from app.models.users import (
@@ -72,6 +73,8 @@ __all__ = [
     "PostingEmbedding",
     "PostingSkill",
     "Program",
+    "RagChunk",
+    "RagDocument",
     "RefreshToken",
     "Resume",
     "RoadmapItem",
