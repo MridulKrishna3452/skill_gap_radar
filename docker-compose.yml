@@ -91,6 +91,20 @@ services:
       redis:
         condition: service_healthy
 
+  # Recurring jobs. Only the weekly forecast refresh is scheduled; it reads stored postings
+  # and calls no external API. Recurring Adzuna ingestion is NOT scheduled.
+  scheduler:
+    build: ./apps/api
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    environment: *api-env
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
 volumes:
   pgdata:
   redisdata:

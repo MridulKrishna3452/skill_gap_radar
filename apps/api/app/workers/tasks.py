@@ -15,6 +15,7 @@ from app.services.cowork import compare_session, generate_suggestions
 from app.services.cowork_mock import mock_model_call
 from app.services.curriculum.service import parse_document
 from app.services.extraction.service import extract_pending, mark_stale
+from app.services.forecasting.service import run_forecast
 from app.services.ingestion.adzuna import AdzunaConnector
 from app.services.ingestion.base import IngestionConfigError
 from app.services.ingestion.runner import execute_run
@@ -160,3 +161,18 @@ def cowork_suggestions(session_id: str) -> dict[str, Any]:
             factory, uuid.UUID(session_id), settings, model_call=model_call
         )
     )
+
+
+@celery_app.task(name="forecast.run", soft_time_limit=3300, time_limit=3600)
+def forecast_run(trigger: str = "scheduled") -> dict[str, Any]:
+    """Refresh the demand series from stored postings, then forecast it. Reads the database
+    only (no external API) and is a no-op when nothing changed since the last run."""
+    settings = get_settings()
+
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
+        await _refresh(factory)
+        return await run_forecast(
+            factory, settings, trigger="scheduled" if trigger == "scheduled" else "manual"
+        )
+
+    return run_with_db(body)

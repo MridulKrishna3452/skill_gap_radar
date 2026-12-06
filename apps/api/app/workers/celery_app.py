@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from celery import Celery
+from celery.schedules import crontab
 from celery.signals import after_setup_logger
 
 from app.core.config import get_settings
@@ -35,6 +36,18 @@ celery_app.conf.update(
     result_expires=60 * 60 * 24,
     broker_connection_retry_on_startup=True,
 )
+
+# Recurring work. Only the forecast refresh is scheduled: it reads stored data and calls no
+# external service. Recurring Adzuna ingestion is deliberately NOT scheduled (owner decision
+# 2026-12-06); tests/unit/test_forecast_schedule.py fails if an ingestion task is added here.
+SCHEDULED_TASKS: dict[str, dict[str, object]] = {}
+if settings.FORECAST_SCHEDULE_ENABLED:
+    SCHEDULED_TASKS["forecast-weekly"] = {
+        "task": "forecast.run",
+        "schedule": crontab(hour=3, minute=0, day_of_week="mon"),
+        "args": ("scheduled",),
+    }
+celery_app.conf.beat_schedule = SCHEDULED_TASKS
 
 
 @after_setup_logger.connect

@@ -21,6 +21,7 @@ ACTIONS = frozenset(
         "curriculum.upload",
         "faculty.assign",
         "faculty.unassign",
+        "forecast.run",
         "ingestion.trigger",
         "learning.prerequisite.create",
         "learning.prerequisite.review",

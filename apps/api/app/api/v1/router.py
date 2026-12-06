@@ -7,6 +7,7 @@ from app.api.v1 import (
     auth,
     cowork,
     curriculum,
+    forecasts,
     health,
     ingestion,
     jobs,
@@ -36,5 +37,8 @@ for module in (
     ingestion,
     learning,
     learning_admin,
+    forecasts,
 ):
     api_router.include_router(module.router, dependencies=_limited)
+    if hasattr(module, "admin_router"):
+        api_router.include_router(module.admin_router, dependencies=_limited)

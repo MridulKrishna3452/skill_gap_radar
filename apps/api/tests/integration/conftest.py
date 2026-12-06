@@ -78,6 +78,7 @@ def _no_embedding_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 TABLES = (
+    "forecast_points, skill_forecasts, forecast_runs, "
     "skill_development_evidence, roadmap_progress_events, roadmap_item_resources, "
     "roadmap_items, roadmap_milestones, learning_roadmaps, skill_learning_resources, "
     "learning_resources, skill_prerequisites, "

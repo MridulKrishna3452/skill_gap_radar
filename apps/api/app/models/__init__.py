@@ -20,6 +20,7 @@ from app.models.curriculum import (
     UnitSkill,
     University,
 )
+from app.models.forecasting import ForecastPoint, ForecastRun, SkillForecast
 from app.models.jobs import Company, IngestionRun, JobPosting, JobSource, PostingSkill
 from app.models.learning import (
     LearningResource,
@@ -59,6 +60,8 @@ __all__ = [
     "CoworkVersion",
     "CurriculumDocument",
     "FacultyProgramAssignment",
+    "ForecastPoint",
+    "ForecastRun",
     "GapReport",
     "IngestionRun",
     "JobPosting",
@@ -81,6 +84,7 @@ __all__ = [
     "SkillAlias",
     "SkillDemandMonthly",
     "SkillDevelopmentEvidence",
+    "SkillForecast",
     "SkillLearningResource",
     "SkillPrerequisite",
     "StudentProfile",

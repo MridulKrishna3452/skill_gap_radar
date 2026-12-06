@@ -153,6 +153,18 @@ class Settings(BaseSettings):
     # Below this many postings in a window, demand-based numbers are flagged as low-sample.
     ANALYTICS_MIN_POSTINGS: int = Field(default=30, ge=1)
 
+    # Demand forecasting (Phase 6; docs/forecasting.md). A skill is forecast only from at least
+    # FORECAST_MIN_HISTORY_MONTHS consecutive months with FORECAST_MIN_POSTINGS+ postings, and
+    # published only if its holdout sMAPE (percent, 0-200) is at most FORECAST_MAX_SMAPE.
+    FORECAST_MIN_HISTORY_MONTHS: int = Field(default=18, ge=16, le=60)
+    FORECAST_MIN_POSTINGS: int = Field(default=30, ge=1)
+    FORECAST_MAX_SMAPE: float = Field(default=30.0, gt=0, le=200)
+    # Weekly recompute by the scheduler. It reads the stored demand series only: it never
+    # calls Adzuna or any other external service.
+    FORECAST_SCHEDULE_ENABLED: bool = True
+    # Weight of forecast growth in role roadmap priorities (owner decision 2026-12-06).
+    FORECAST_GROWTH_WEIGHT: float = Field(default=0.5, ge=0, le=2)
+
     @property
     def adzuna_enabled(self) -> bool:
         return bool(self.ADZUNA_APP_ID and self.ADZUNA_APP_KEY.get_secret_value())
