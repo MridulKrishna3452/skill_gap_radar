@@ -4,6 +4,44 @@ This is the living, evidence-backed project record. It separates shipped code fr
 intent and distinguishes local verification from merged CI and production deployment. The
 roadmap remains the source of phase status and acceptance gates: [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-06 - Phase 6 forecasting and career assistant (implemented; not merged, not complete)
+
+**Added**
+- Demand forecasting: seasonal naive, ETS and gradient boosting compared by rolling-origin
+  backtest with a separate holdout, sMAPE/MAE and 80 % intervals. A forecast is published only
+  with at least 18 consecutive months of 30+ postings, holdout sMAPE at most 30 % and a win over
+  the baseline; otherwise the API and page say why and show no numbers.
+- Forecast API, admin run endpoint, idempotent single-flight runs, and a scheduler that refreshes
+  forecasts weekly from stored data. Recurring Adzuna ingestion is **not** enabled.
+- Hybrid retrieval (full-text + pgvector) over approved resources, curriculum units, postings and
+  help pages; resumes and other private data are never indexed.
+- Career assistant on the official Anthropic SDK: read-only tools, consent for personal data,
+  server-side checks that numbers come from tools and citations from retrieved sources, SSE
+  streaming, per-user and global budgets, usage ledger.
+- Role roadmap priorities include forecast growth (weight 0.5, only for published forecasts);
+  roadmaps are flagged stale when resources, prerequisites or forecasts change.
+- `/forecasts` and `/assistant` web pages; migrations `0010`-`0012`; 57-question assistant
+  evaluation set and harness. Docs: [docs/forecasting.md](docs/forecasting.md),
+  [docs/assistant.md](docs/assistant.md).
+
+**Changed**
+- App header shows icons only below 1024 px (labels from `lg`) so six items fit.
+- OpenAPI spec and generated types refreshed (102 operations on 80 paths).
+
+**Fixed during verification**
+- ETS was silently skipped at 9 months of history; the minimum training window is now 10 and the
+  run records which models were evaluated.
+- The assistant evaluation harness deleted real help pages when planting a test document; it is
+  now additive only.
+- Browser accessibility: an ARIA id containing a space, and a mobile grid that overflowed.
+
+**Verified locally:** 580 backend tests, 50 web tests, 3 browser journeys (no retries), lint,
+types, build, migration round trip, `alembic check`, extraction gate 0.9252, Gitleaks.
+
+**Not done / limitations:** no real-model assistant evaluation (needs the owner's API key); no
+forecast is publishable on the current data (3 usable months of 18 needed); the resource catalog
+is empty; remote CI and merge are pending. Nothing deployed.
+
 ## 2026-12-05 - Phase 5 learning roadmaps (complete; PR #8 merged as `04d8caf`)
 
 **Added**
@@ -33,14 +71,16 @@ picker; skill evidence history is not backfilled; approving a resource or prereq
 automatically flag existing roadmaps for recalculation. Nothing has been deployed and
 production readiness is not claimed.
 
-## Project status at 2026-12-05
+## Project status at 2026-12-06
 
 - Phases 0-3 are complete. Phase 3 was merged to `main` in PR #6 (`4189172`); the recorded
   matching evaluation is Candidate B nDCG@10 **0.8267** on `matching_v3`.
 - Phase 4 is complete: PR #7 is merged (`503022c`) and the owner confirmed accessibility.
   Evidence validation is lexical, with no semantic-equivalence guarantee.
 - Phase 5 is complete: PR #8 is merged (`04d8caf`).
-- Phases 6-8 are planned, not implemented. Phase 4 started a reusable Next.js foundation; that
+- Phase 6 is implemented on branch `phase-6-forecasting-rag` and in progress: not merged; the
+  real-model assistant evaluation has not run and no forecast is publishable on current data.
+- Phases 7-8 are planned, not implemented. Phase 4 started a reusable Next.js foundation; that
   does not mean Phase 7 is complete. No deployment or production readiness is claimed.
 
 ## 2026-12-05 - Phase 3 vector-text OCR correction
