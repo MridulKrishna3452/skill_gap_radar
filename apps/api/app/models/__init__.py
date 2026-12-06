@@ -1,6 +1,12 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
 from app.models.analytics import GapReport, SkillDemandMonthly
+from app.models.assistant import (
+    AssistantConsent,
+    AssistantMessage,
+    AssistantSession,
+    AssistantUsage,
+)
 from app.models.cowork import (
     CoworkAnnotation,
     CoworkConsent,
@@ -46,6 +52,10 @@ from app.models.users import (
 )
 
 __all__ = [
+    "AssistantConsent",
+    "AssistantMessage",
+    "AssistantSession",
+    "AssistantUsage",
     "AuditLog",
     "Company",
     "Course",

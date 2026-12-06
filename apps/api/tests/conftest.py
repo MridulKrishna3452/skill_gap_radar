@@ -59,3 +59,11 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _no_real_anthropic_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Anthropic SDK uses its own HTTP layer, which HTTP mocks for httpx do not cover. Point
+    any client that is built without an explicit transport at a closed local port, so a test
+    that forgets to inject a fake can never reach the real API."""
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")

@@ -60,6 +60,8 @@ ignore = ["B008"]  # FastAPI's Depends() in defaults is idiomatic
 # Syllabi and job ads use en dashes as separators ("Unit 1 – Basics"); matching them is intended.
 "app/services/curriculum/parser.py" = ["RUF001"]
 "app/services/extraction/extractor.py" = ["RUF001"]
+# System prompt prose is kept as long lines so each rule stays one paragraph.
+"app/services/assistant/prompts.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

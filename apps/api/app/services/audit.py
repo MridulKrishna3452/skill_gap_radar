@@ -15,6 +15,9 @@ from app.models import AuditLog, User
 
 ACTIONS = frozenset(
     {
+        "assistant.consent.grant",
+        "assistant.consent.withdraw",
+        "assistant.reindex",
         "auth.lockout",
         "auth.password_change",
         "auth.refresh_reuse",
