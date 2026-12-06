@@ -341,7 +341,7 @@ test("Forecast and assistant journey: honest forecasts, consent, cited answers, 
   await expect(page.getByText(/consecutive months/).first()).toBeVisible();
   await expect(page.getByText(/not enough history to forecast/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Published forecasts" })).toHaveCount(0);
-  await page.getByLabel("Skill").fill("python");
+  await page.locator("#forecast-skill").fill("python");
   await page.getByRole("button", { name: "Python", exact: true }).click();
   await expect(page.getByText("Insufficient data", { exact: true })).toBeVisible();
   await expect(page.getByText(/prediction interval/)).toHaveCount(0);

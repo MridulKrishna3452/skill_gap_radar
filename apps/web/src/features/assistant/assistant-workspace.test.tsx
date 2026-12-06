@@ -185,6 +185,19 @@ describe("AssistantWorkspace", () => {
     await waitFor(() => expect(calls).toContainEqual(["/assistant/sessions/s1", "DELETE"]));
   });
 
+  it("gives each allowance meter a valid accessible name", async () => {
+    api();
+    render(<AssistantWorkspace />);
+    const meters = await screen.findAllByRole("progressbar");
+    expect(meters.map((m) => m.getAttribute("aria-valuenow"))).toEqual(["18", "120000"]);
+    for (const meter of meters) {
+      const id = meter.getAttribute("aria-labelledby") ?? "";
+      expect(id).not.toMatch(/\s/); // an id with a space is two ids to a screen reader
+      expect(document.getElementById(id)?.textContent).toMatch(/left/);
+    }
+    expect(screen.getByRole("progressbar", { name: "Messages left" })).toBeTruthy();
+  });
+
   it("limits question length and keeps Send disabled for empty text", async () => {
     api();
     render(<AssistantWorkspace />);

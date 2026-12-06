@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { LoaderCircle, MessageSquarePlus, Send, Square, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -248,8 +248,8 @@ export function AssistantWorkspace() {
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="order-2 space-y-4 lg:order-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="order-2 min-w-0 space-y-4 lg:order-1">
           {status ? (
             <Card>
               <CardHeader><h2 className="text-base font-semibold">Your personal data</h2></CardHeader>
@@ -341,7 +341,7 @@ export function AssistantWorkspace() {
           </Card>
         </div>
 
-        <Card className="order-1 flex min-h-[28rem] flex-col lg:order-2">
+        <Card className="order-1 flex min-h-[28rem] min-w-0 flex-col lg:order-2">
           <CardContent className="flex-1 space-y-4" >
             <div role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation" className="space-y-4">
               {messages.length === 0 ? (
@@ -410,16 +410,17 @@ function resetTimeFrom(error: ApiError): string {
 }
 
 function Meter({ label, remaining, limit }: { label: string; remaining: number; limit: number }) {
+  const labelId = useId();
   const percent = limit > 0 ? Math.round((remaining / limit) * 100) : 0;
   return (
     <div>
       <div className="mb-1 flex justify-between gap-2">
-        <span id={`meter-${label}`}>{label}</span>
+        <span id={labelId}>{label}</span>
         <span className="font-medium">{remaining.toLocaleString()} of {limit.toLocaleString()}</span>
       </div>
       <div
         role="progressbar"
-        aria-labelledby={`meter-${label}`}
+        aria-labelledby={labelId}
         aria-valuemin={0}
         aria-valuemax={limit}
         aria-valuenow={remaining}

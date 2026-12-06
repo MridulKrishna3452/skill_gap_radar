@@ -62,8 +62,12 @@ async def sync_documents(
     factory: async_sessionmaker[AsyncSession],
     embedder: Embedder,
     desired: dict[str, list[DesiredDocument]],
+    *,
+    prune: bool = True,
 ) -> IndexStats:
-    """Make the stored documents of each type in `desired` exactly equal to it."""
+    """Make the stored documents of each type in `desired` exactly equal to it. With
+    `prune=False` nothing is ever deleted: documents are only added or updated (used by the
+    evaluation harness, which must not remove real corpus content)."""
     stats = IndexStats()
     async with factory() as session:
         existing = {
@@ -95,7 +99,7 @@ async def sync_documents(
     )
 
     async with factory() as session:
-        stale = [d.id for key, d in existing.items() if key not in wanted_keys]
+        stale = [d.id for key, d in existing.items() if prune and key not in wanted_keys]
         if stale:
             await session.execute(delete(RagDocument).where(RagDocument.id.in_(stale)))
             stats.removed = len(stale)

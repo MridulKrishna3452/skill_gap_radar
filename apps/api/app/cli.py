@@ -16,6 +16,7 @@ create-user          create an account (e.g. the first admin); password from a p
 embed-postings       compute embeddings for new or changed postings (matching)
 index-corpus         build or refresh the assistant's search index (shared sources only)
 run-forecast         compute demand forecasts from the stored demand series
+eval-assistant       score the assistant on the labelled question set (mock by default)
 analyse-resume       analyse a local resume file; prints an anonymised summary
 export-match-pool    write postings to grade for the matching relevance set
 eval-matching        matching nDCG@k on a graded relevance set (optionally gated)
@@ -339,6 +340,64 @@ async def cmd_run_forecast(factory: Factory, _: argparse.Namespace) -> None:
     _print(await run_forecast(factory, get_settings(), trigger="manual"))
 
 
+async def cmd_eval_assistant(factory: Factory, args: argparse.Namespace) -> None:
+    from app.services.assistant.evaluation import GROUNDEDNESS_GATE, run_evaluation
+    from app.services.assistant.llm import AnthropicLLM, LLMClient
+    from app.services.assistant.mock import MockLLM
+    from app.services.matching.embeddings import get_embedder
+
+    settings = get_settings()
+    if args.real:
+        if not settings.ANTHROPIC_API_KEY.get_secret_value():
+            raise SystemExit("A real evaluation needs ANTHROPIC_API_KEY in the environment.")
+        questions = 57 if not args.limit else args.limit
+        # About 8k tokens per answer plus a judge call; prices from settings, not hardcoded.
+        estimate = (
+            questions
+            * (
+                8000 * settings.ASSISTANT_PRICE_INPUT_PER_MTOK
+                + 1200 * settings.ASSISTANT_PRICE_OUTPUT_PER_MTOK
+            )
+            / 1_000_000
+            * 1.6
+        )
+        print(
+            f"Estimated cost: about ${estimate:.2f} for {questions} questions "
+            f"(model {settings.ASSISTANT_MODEL})."
+        )
+        if not args.yes:
+            raise SystemExit("This spends real money. Re-run with --yes to approve it.")
+        llm: LLMClient = AnthropicLLM(settings)
+        judge: LLMClient | None = llm
+        mode = "real"
+    else:
+        llm, judge, mode = MockLLM(), None, "mock"
+    report = await run_evaluation(
+        factory,
+        settings,
+        llm,
+        get_embedder(settings),
+        mode=mode,
+        judge=judge,
+        limit=args.limit,
+    )
+    if args.report:
+        Path(args.report).write_text(report.as_json(), encoding="utf-8")
+    _print(
+        {
+            "mode": report.mode,
+            "questions": report.questions,
+            "groundedness": round(report.groundedness, 4),
+            "gate": GROUNDEDNESS_GATE,
+            "gate_met": report.gate_met,
+            "claims_real_model_result": report.claims_real_model_result,
+            "metrics": {k: round(v, 4) for k, v in report.metrics.items()},
+        }
+    )
+    if args.real and not report.gate_met:
+        raise SystemExit(1)
+
+
 def cmd_analyse_resume(args: argparse.Namespace) -> None:
     """Analyse a local resume file and print an anonymised summary: no resume text and no
     contact values, only what was found."""
@@ -527,6 +586,7 @@ ASYNC_COMMANDS: dict[str, Callable[[Factory, argparse.Namespace], Awaitable[None
     "eval-matching": cmd_eval_matching,
     "index-corpus": cmd_index_corpus,
     "run-forecast": cmd_run_forecast,
+    "eval-assistant": cmd_eval_assistant,
 }
 
 
@@ -598,6 +658,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("run-forecast")
+
+    p = sub.add_parser("eval-assistant")
+    p.add_argument("--real", action="store_true", help="use the real model (spends money)")
+    p.add_argument("--yes", action="store_true", help="approve the cost estimate for --real")
+    p.add_argument("--limit", type=int, help="only the first N questions")
+    p.add_argument("--report", help="write the full JSON report here")
 
     p = sub.add_parser("analyse-resume")
     p.add_argument("--path", required=True)

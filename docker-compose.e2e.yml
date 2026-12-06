@@ -7,6 +7,8 @@ services:
       COWORK_AI_MOCK_SCENARIO: multiple
       # Deterministic stand-in for Claude; the real engine, tools and validators still run.
       ASSISTANT_MOCK: "true"
+      # The disposable stack registers several users per run; production keeps 5 per hour.
+      RATE_LIMIT_REGISTER: "100/3600"
     volumes:
       - ./apps/api/tests/e2e:/e2e:ro
 

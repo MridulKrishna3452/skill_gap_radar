@@ -115,7 +115,9 @@ neither. "Program manager" means an admin, or faculty assigned to that program.
 | Student (Phase 4) | Cowork sessions (`POST`, `GET`), session detail (`GET`), session Anthropic consent (`POST`, `DELETE`), session suggestions (`POST`), suggestion actions, version history/detail, diff, restore and PDF export; every resource is checked through the owner's resume and session |
 | Student (Phase 5) | `GET` gaps/me, learning/resources, me/skill-development; me/roadmaps (list, create, detail, recalculate, progress); `PATCH` roadmap-items/{id}. Other students' ids return 404 |
 | Program manager | `POST` programs/{id}/curriculum; `GET` programs/{id}/curriculum/documents, curriculum/documents/{id} |
-| Admin | /admin/*; `POST` universities, programs; sources; ingestion runs |
+| Public (Phase 6) | `GET` forecasts, forecasts/{skill}: market data only |
+| Any signed-in user (Phase 6) | /assistant/status, /assistant/consent (`PUT`, `DELETE`), /assistant/sessions (`POST`, `GET`), /assistant/sessions/{id} (`GET`, `DELETE`), `POST` /assistant/sessions/{id}/messages, `GET` /assistant/usage. Another user's conversation returns 404 |
+| Admin | /admin/*; `POST` universities, programs; sources; ingestion runs; /admin/forecasts/runs, /admin/assistant/usage, `POST` /admin/assistant/reindex |
 
 An unknown curriculum document id returns 403 to non-admins, the same as a forbidden one,
 so ids cannot be probed.
@@ -261,3 +263,34 @@ For the 2026-12-05 Phase 4 preparation audit, Gitleaks v8.24.2 found no findings
 - Gap and roadmap responses and the evidence history contain no resume text.
 - Generation and progress writes lock the student's row; prerequisite approval takes an advisory
   lock; unique constraints back both.
+
+## Career assistant and forecasts (Phase 6)
+
+Design and threat model: [docs/assistant.md](assistant.md). Controls that matter for security:
+
+- **Isolation.** Every conversation, message and usage row is queried by the signed-in user's
+  id; no request carries an owner id; another user's conversation is a 404. The assistant's
+  tools take no user id (it is bound server-side), so injected text cannot reach other users.
+- **Personal data and consent.** Gap and roadmap data reach the model only with an explicit,
+  revocable consent (`assistant_consents`, audited as `assistant.consent.grant|withdraw`).
+  Without it the personal tools are not offered and refuse if called. Resume text is never sent.
+  Withdrawing consent also removes earlier personal answers from the history sent to the model.
+- **Corpus.** Allow-listed shared sources only; resumes, profiles, roadmaps and Cowork data are
+  never indexed (asserted by a test), and eligibility is re-checked at query time.
+- **Untrusted text.** Documents and tool results are JSON-encoded data; answers are verified
+  sentence by sentence (numbers from tools, citations from retrieved sources) and stripped of
+  images, links, HTML and URLs before they leave the server. The web page renders text as text.
+- **Spend.** Per-user (20 messages, 150,000 tokens per UTC day) and global ($ per day) budgets
+  are reserved atomically before any model call, so concurrent requests cannot overspend. The
+  message endpoint also has the per-user expensive-route rate limit.
+- **Logs.** Only ids, token counts, status and request id are logged. A test asserts a unique
+  token from a question and an answer never appears in the logs.
+- **Tests never reach the network.** The SDK's HTTP layer is not covered by `respx`, so the
+  adapter tests inject a mock transport and `tests/conftest.py` points the SDK at a closed
+  local port as a backstop. (A first draft of one test did reach `api.anthropic.com` once with
+  a fake key and received a 401; it sent no real credentials or personal data and was replaced.)
+- **Open items.** Real-model injection resistance and groundedness are not yet measured. Adzuna
+  terms for reusing posting text in answers are unchecked. The assistant stores chat text in
+  Postgres without field-level encryption.
+- **Forecasts** are public aggregate market data and contain no personal information. Running
+  them is admin-only and audited (`forecast.run`).

@@ -49,6 +49,23 @@ change the score: a hole in our catalog must not demote a skill the target needs
 A role with no editorial core skills and too little demand data has no skills to plan. The gap
 report is empty and roadmap generation returns `409` instead of inventing a plan.
 
+## Forecast growth (Phase 6)
+
+For role targets only, when the role has a **published** demand forecast for a skill
+([forecasting.md](forecasting.md)), the priority is
+`gap_fraction × (importance_weight + observed_demand_share + 0.5 × clamp(growth, 0, 0.25))`,
+where growth is the forecast's mean prediction minus the mean of the last three actual months.
+Without a published forecast the term is absent and the result is identical to the formula
+above. Today no forecast is published (too little history), so priorities are unchanged. The
+gap report shows `forecast_growth` per skill and explains when it was used.
+
+## Roadmaps marked stale
+
+Besides the Phase 5 triggers, an active roadmap is flagged stale (never edited) when:
+a resource linked to one of its skills is approved, rejected, disabled or edited; a prerequisite
+touching one of its skills is approved or rejected; or a forecast run changes the published
+growth of its role. Recalculating creates a new revision.
+
 ## Ordering and milestones
 
 `skill_prerequisites` holds directed edges (prerequisite → target). `Skill.parent_id` is
