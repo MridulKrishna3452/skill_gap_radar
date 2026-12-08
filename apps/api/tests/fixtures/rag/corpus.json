@@ -1,0 +1,170 @@
+{
+ "description": "Synthetic fixture corpus written for the retrieval evaluation. It measures the retrieval mechanics, not quality on production data.",
+ "documents": [
+  {
+   "id": "py-basics",
+   "title": "Python for beginners",
+   "text": "Learn Python syntax, variables, loops, functions and lists. Write small scripts and read files. Suitable for first-year students with no programming experience."
+  },
+  {
+   "id": "py-concurrency",
+   "title": "Concurrency in Python",
+   "text": "Threads, processes and asyncio explained. Understand the global interpreter lock, when to use multiprocessing for CPU work and async tasks for network waiting."
+  },
+  {
+   "id": "sql-joins",
+   "title": "SQL joins and aggregation",
+   "text": "Inner, left and full joins, GROUP BY, HAVING and window functions. Practise querying relational tables to answer business questions."
+  },
+  {
+   "id": "pg-indexing",
+   "title": "PostgreSQL indexing and query plans",
+   "text": "B-tree and GIN indexes, EXPLAIN ANALYZE, why a sequential scan happens, and how to speed up slow queries on large tables."
+  },
+  {
+   "id": "docker",
+   "title": "Docker containers in practice",
+   "text": "Build images with a Dockerfile, use multi-stage builds to keep images small, run containers, mount volumes and use compose for local stacks."
+  },
+  {
+   "id": "k8s",
+   "title": "Kubernetes orchestration",
+   "text": "Pods, deployments, services and ingress. Scale applications, roll out updates and recover from failed containers on a cluster."
+  },
+  {
+   "id": "react-hooks",
+   "title": "React hooks",
+   "text": "useState, useEffect and custom hooks for building user interfaces. Manage component state and side effects in a single page application."
+  },
+  {
+   "id": "ts-generics",
+   "title": "TypeScript generics and types",
+   "text": "Static typing for JavaScript: interfaces, union types, generics and type inference that catch bugs before the code runs."
+  },
+  {
+   "id": "lambda",
+   "title": "AWS Lambda and serverless",
+   "text": "Run functions without managing servers. Triggers, cold starts, permissions with IAM and paying only for execution time."
+  },
+  {
+   "id": "terraform",
+   "title": "Terraform infrastructure as code",
+   "text": "Describe cloud infrastructure in declarative files, plan and apply changes, manage state and build reusable modules."
+  },
+  {
+   "id": "sklearn",
+   "title": "Machine learning with scikit-learn",
+   "text": "Train classification and regression models, split data, cross-validate, tune hyperparameters and measure accuracy and precision."
+  },
+  {
+   "id": "pytorch",
+   "title": "Deep learning with PyTorch",
+   "text": "Neural networks, tensors, backpropagation and training loops on GPUs. Build image classifiers and sequence models."
+  },
+  {
+   "id": "trees",
+   "title": "Data structures: trees and graphs",
+   "text": "Binary search trees, heaps, tries, graph traversal with breadth-first and depth-first search, and their complexity."
+  },
+  {
+   "id": "dp",
+   "title": "Dynamic programming",
+   "text": "Break problems into overlapping subproblems, memoize results and build tables bottom up. Knapsack, longest common subsequence and coin change."
+  },
+  {
+   "id": "os-sched",
+   "title": "Operating systems: process scheduling",
+   "text": "How the kernel schedules processes, context switches, deadlocks, memory paging and virtual memory."
+  },
+  {
+   "id": "tcp",
+   "title": "Computer networks and TCP",
+   "text": "The OSI layers, TCP handshake, congestion control, DNS and HTTP. Why packets are lost and how connections recover."
+  },
+  {
+   "id": "git",
+   "title": "Git branching and collaboration",
+   "text": "Commits, branches, merge versus rebase, resolving conflicts and pull request workflow in a team."
+  },
+  {
+   "id": "cicd",
+   "title": "Continuous integration and delivery",
+   "text": "Automate tests and builds on every push, build pipelines, deploy to staging, and roll back a bad release."
+  },
+  {
+   "id": "caching",
+   "title": "System design: caching and scaling",
+   "text": "Design for high traffic with caches, load balancers, database replication, sharding and message queues."
+  },
+  {
+   "id": "rest",
+   "title": "REST API design",
+   "text": "Resources, HTTP verbs, status codes, pagination, versioning and authentication for web service endpoints."
+  },
+  {
+   "id": "owasp",
+   "title": "Web security and the OWASP top ten",
+   "text": "Injection, broken authentication, cross-site scripting and misconfiguration. How attackers exploit them and how to defend."
+  },
+  {
+   "id": "pytest",
+   "title": "Testing Python with pytest",
+   "text": "Write unit tests, fixtures and parametrised cases, mock external services and measure coverage."
+  },
+  {
+   "id": "pandas",
+   "title": "Data cleaning with pandas",
+   "text": "Load CSV files into dataframes, handle missing values, merge tables, group and reshape data for analysis."
+  },
+  {
+   "id": "spark",
+   "title": "Big data with Apache Spark",
+   "text": "Process very large datasets in parallel across a cluster using dataframes, partitions and lazy evaluation."
+  },
+  {
+   "id": "kafka",
+   "title": "Streaming with Apache Kafka",
+   "text": "Topics, partitions, producers and consumers. Build event driven systems that process messages in real time."
+  },
+  {
+   "id": "interview",
+   "title": "Preparing for technical interviews",
+   "text": "Practise coding questions on a whiteboard, explain your reasoning aloud, prepare behavioural stories and ask good questions."
+  },
+  {
+   "id": "spring",
+   "title": "Java Spring Boot services",
+   "text": "Build backend microservices in Java with dependency injection, REST controllers and database access."
+  },
+  {
+   "id": "go-conc",
+   "title": "Go concurrency",
+   "text": "Goroutines, channels and the select statement for writing concurrent network services in Go."
+  },
+  {
+   "id": "shell",
+   "title": "Linux and shell scripting",
+   "text": "Navigate the file system, pipes, grep, permissions, cron jobs and writing bash scripts to automate tasks."
+  },
+  {
+   "id": "nlp",
+   "title": "Natural language processing",
+   "text": "Tokenisation, embeddings, transformers and text classification. Build search and summarisation features for documents."
+  },
+  {
+   "id": "d-marketing",
+   "title": "Brand marketing campaigns",
+   "text": "Plan seasonal advertising, social media calendars and event sponsorship to grow brand awareness."
+  },
+  {
+   "id": "d-hr",
+   "title": "Human resources onboarding",
+   "text": "Employee handbooks, payroll schedules, leave policies and onboarding checklists for new hires."
+  },
+  {
+   "id": "d-finance",
+   "title": "Corporate finance basics",
+   "text": "Balance sheets, cash flow statements, budgeting and quarterly financial reporting for managers."
+  }
+ ]
+}

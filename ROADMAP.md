@@ -16,7 +16,7 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 | 3 | Resume intelligence and semantic job matching | âœ… Complete (2026-12-01; PR #6 merged, three checks passed; Candidate B nDCG@10 = 0.8267) | 1, 2 |
 | 4 | Cowork: evidence-grounded resume improvement | ✅ Complete (PR #7 merged, `503022c`; accessibility confirmed by the owner) | 1, 2, 3 |
 | 5 | Personalized learning roadmaps | ✅ Complete (2026-12-05; PR #8 merged as `04d8caf`; five CI checks passed on the PR and on `main`) | 1, 2, 3, 4 |
-| 6 | Demand forecasting and RAG career assistant | âšª Not started | 1, 3, 4, 5 |
+| 6 | Demand forecasting and RAG career assistant | 🟡 In progress (implemented on branch `phase-6-forecasting-rag`; 2 of 5 criteria met; real-model evaluation, remote CI and merge outstanding) | 1, 3, 4, 5 |
 | 7 | Next.js frontend and complete integration | âšª Not started (reusable frontend foundation begins in Phase 4) | 2, 3, 4, 5, 6 |
 | 8 | Testing, security and deployment | âšª Not started | 0â€“7 |
 
@@ -688,11 +688,55 @@ assistant endpoints (sessions, streamed messages, history), evaluation sets for 
 - Security: prompt-injection test documents in the corpus do not change assistant behaviour.
 
 **Completion criteria**
-- [ ] Forecasts are shown only where backtest error and history length meet thresholds.
+- [x] Forecasts are shown only where backtest error and history length meet thresholds
+      (`test_short_history_is_insufficient_data_with_no_forecast`,
+      `test_error_threshold_blocks_publication`, `test_published_skip_idempotence_and_change_detection`,
+      `test_insufficient_history_publishes_nothing_and_says_so`). On the real data every series is
+      `insufficient_data`, so nothing is published today.
 - [ ] Every assistant statistic comes from a tool call (test asserts this on the eval set).
-- [ ] Answers cite retrieved sources; groundedness score recorded here.
-- [ ] Rate and token budgets enforced.
-- [ ] Phase gate checklist passed.
+      Enforced server-side and proven with scripted models (`test_unverifiable_sentences_are_withheld`,
+      `test_assistant_eval.py`), but the eval-set run with the real model has **not** been made.
+- [ ] Answers cite retrieved sources; groundedness score recorded here. Citation validation is
+      implemented and tested; **no real-model groundedness score exists** (needs the owner's
+      Anthropic key; target 90 %).
+- [x] Rate and token budgets enforced (`test_concurrent_requests_cannot_overspend_the_message_budget`,
+      `test_the_global_spending_limit_holds_under_concurrency`, `test_token_budget_limits_the_size_of_a_request_and_then_blocks`,
+      `test_budgets_reset_each_utc_day`).
+- [ ] Phase gate checklist passed. Local items pass (record below); CI on the closing commit and
+      the real-model evaluation are outstanding, so this phase is **not** complete.
+
+**Progress record (2026-12-06, branch `phase-6-forecasting-rag`; not merged, not deployed).**
+Design: [docs/forecasting.md](docs/forecasting.md), [docs/assistant.md](docs/assistant.md),
+[docs/decisions.md](docs/decisions.md). Implemented:
+- Forecasting: seasonal naive, ETS, gradient boosting; rolling-origin backtest, separate final
+  holdout, sMAPE and MAE, empirical 80 % intervals, publishability checks; idempotent single-flight
+  runs; `GET /forecasts`, `GET /forecasts/{skill}`, admin run endpoint; weekly scheduler for the
+  forecast refresh only (**no recurring Adzuna ingestion**, guarded by a test). Migration `0010`.
+- RAG: allow-listed shared corpus, chunking, full-text + pgvector hybrid retrieval with rank
+  fusion, query-time eligibility, idempotent reindex. Migration `0011`. Real-model retrieval
+  evaluation on a synthetic corpus: hybrid recall@5 **1.000**, MRR **0.971**.
+- Assistant: official SDK adapter, read-only tools, consent for personal data, sentence-level
+  verification (numbers from tools, citations from retrieved sources), SSE streaming, per-user
+  and global budgets reserved atomically, usage ledger, cancellation-safe settlement, no chat
+  content in logs. Migration `0012`. 57-question evaluation set with 10 injection cases and a
+  harness (mock mode only, labelled as not a real result).
+- Roadmaps: forecast growth in role priorities (λ = 0.5; unchanged without a published
+  forecast, tested); roadmaps flagged stale when resources, prerequisites or forecasts change.
+- Web: `/forecasts` and `/assistant` (consent, citations, budget, all states); header fixed to
+  fit six items.
+
+**Known limitations and what remains**
+- **No forecast can be published on today's data**: all 1,888 series are `insufficient_data`
+  (3 usable months against 18). Needs monthly ingestion over time (not enabled; needs approval)
+  or a licensed historical dataset. Forecast accuracy on real demand is unmeasured.
+- **Real-model evaluation not run**: groundedness (≥ 90 % gate) and real injection resistance
+  are unmeasured until the owner provides `ANTHROPIC_API_KEY` and approves the cost
+  (`python -m app.cli eval-assistant --real --yes`).
+- The learning-resource catalog is empty, so the assistant can only say none is available.
+- Answer checks are lexical; semantic faithfulness depends on the model.
+- Adzuna's terms for quoting posting text in answers are unchecked.
+- The API image grew from 1.23 GB to 2.02 GB (pandas, SciPy, statsmodels, scikit-learn).
+- Pending: pull request, remote CI on the closing commit, owner review.
 
 ---
 
@@ -799,6 +843,7 @@ update, load-test scripts and results, public demo URL.
 | 2026-11-23 | Independent evaluation preparation started (owner's request): fresh pools `matching_v2` from the updated ranking for the same 5 resumes, 134 postings (58 new, 76 also in v1), covering the updated, semantic-only and skill-score top 10s plus 5 random postings each. A human-only grading page with no drafts, scores, ranks or selection method, in title order. The v1 labels and reports are preserved by checksum. Validation passed. No score computed. Criterion unticked. Still 4 of 6 criteria met. |
 | 2026-12-05 | **Phase 4 reconciled to complete** (PR #7 merged, accessibility confirmed by the owner; remote check results not verified here). **Phase 5 started** on the owner's instruction and implemented: gap reports for role or job, reviewed prerequisite graph and resource catalog, versioned roadmaps with progress and evidence history, migrations `0008` and `0009`, `/roadmaps` web page. Local gates: 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build, migration round trip, extraction F1 0.9252. Not yet committed; CI outstanding, so Phase 5 stays in progress. |
 | 2026-12-05 | **Phase 5 complete.** PR #8 opened; the first CI run failed the browser accessibility scan (colour sampled mid-transition), fixed in `342da38`; all five checks passed on that commit. PR #8 was merged as `04d8caf` and all five checks passed again on `main`. Nothing deployed. Phase 6 not started and needs approval. |
+| 2026-12-06 | **Phase 6 implemented on branch `phase-6-forecasting-rag` (not merged; 2 of 5 criteria met).** Forecasting (3 models, rolling-origin backtest, holdout, intervals, publishability), hybrid RAG, the Claude career assistant with consent, verification and budgets, forecast-based roadmap priorities with staleness flags, `/forecasts` and `/assistant` pages, migrations `0010`-`0012`. Local gates: 580 backend tests, 50 web tests, 3 browser journeys, lint, types, build, migration round trip, extraction gate 0.9252. Real-model assistant evaluation not run (needs the owner's key); no forecast is publishable on the current data. Phase 6 stays in progress. |
 
 ## Quality and change-separation audit update (2026-12-05)
 

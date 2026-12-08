@@ -30,6 +30,7 @@ const env = {
   WEB_API_BASE_URL: `http://localhost:${ports.api}/api/v1`,
   NEXT_PUBLIC_INCLUDE_SYNTHETIC_JOBS: "true",
   COWORK_AI_MOCK_SCENARIO: "multiple",
+  ASSISTANT_MOCK: "true",
   ANTHROPIC_API_KEY: "",
   E2E_PROJECT_NAME: project,
   PLAYWRIGHT_BASE_URL: `http://localhost:${ports.web}`,
@@ -106,6 +107,11 @@ try {
   if (!workerReady) throw new Error("Celery worker did not answer inspect ping");
 
   compose("exec", "-T", "api", "python", "/e2e/seed_job.py");
+  // Phase 6: search index for the assistant (shared help pages), and one real forecast run
+  // over whatever the disposable database holds. It has far too little history to forecast,
+  // so the browser test checks the honest "insufficient data" states.
+  compose("exec", "-T", "api", "python", "-m", "app.cli", "index-corpus");
+  compose("exec", "-T", "api", "python", "-m", "app.cli", "run-forecast");
   // Invoke npm's CLI through Node so this runner works in PowerShell and POSIX
   // shells without relying on platform-specific command shims.
   if (process.env.npm_execpath) {

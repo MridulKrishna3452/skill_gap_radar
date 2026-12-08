@@ -153,6 +153,46 @@ class Settings(BaseSettings):
     # Below this many postings in a window, demand-based numbers are flagged as low-sample.
     ANALYTICS_MIN_POSTINGS: int = Field(default=30, ge=1)
 
+    # Demand forecasting (Phase 6; docs/forecasting.md). A skill is forecast only from at least
+    # FORECAST_MIN_HISTORY_MONTHS consecutive months with FORECAST_MIN_POSTINGS+ postings, and
+    # published only if its holdout sMAPE (percent, 0-200) is at most FORECAST_MAX_SMAPE.
+    FORECAST_MIN_HISTORY_MONTHS: int = Field(default=18, ge=16, le=60)
+    FORECAST_MIN_POSTINGS: int = Field(default=30, ge=1)
+    FORECAST_MAX_SMAPE: float = Field(default=30.0, gt=0, le=200)
+    # Weekly recompute by the scheduler. It reads the stored demand series only: it never
+    # calls Adzuna or any other external service.
+    FORECAST_SCHEDULE_ENABLED: bool = True
+    # Weight of forecast growth in role roadmap priorities (owner decision 2026-12-06).
+    FORECAST_GROWTH_WEIGHT: float = Field(default=0.5, ge=0, le=2)
+
+    # Career assistant (Phase 6; docs/assistant.md). Budgets are per UTC day.
+    ASSISTANT_MODEL: str = "claude-sonnet-5"
+    ASSISTANT_USER_DAILY_MESSAGES: int = Field(default=20, ge=1)
+    ASSISTANT_USER_DAILY_TOKENS: int = Field(default=150_000, ge=1000)
+    # One request may use at most this many tokens across all model calls; it is also the
+    # size reserved up front, so concurrent requests cannot overspend a budget.
+    ASSISTANT_REQUEST_TOKEN_CAP: int = Field(default=16_000, ge=2000)
+    ASSISTANT_MAX_OUTPUT_TOKENS: int = Field(default=2000, ge=256)
+    ASSISTANT_MAX_TOOL_CALLS: int = Field(default=6, ge=0, le=20)
+    ASSISTANT_MAX_TURNS: int = Field(default=5, ge=1, le=10)
+    ASSISTANT_MAX_QUESTION_CHARS: int = Field(default=2000, ge=50, le=10_000)
+    ASSISTANT_HISTORY_MESSAGES: int = Field(default=6, ge=0, le=20)
+    # Global daily spend ceiling across all users, in US dollars. Must be positive: there is
+    # no "unlimited". Prices are per million tokens and must be kept in line with the model's
+    # published price; the default Sonnet prices were checked on 2026-11-03.
+    ASSISTANT_GLOBAL_DAILY_BUDGET_USD: float = Field(default=5.0, gt=0)
+    ASSISTANT_PRICE_INPUT_PER_MTOK: float = Field(default=2.0, ge=0)
+    ASSISTANT_PRICE_OUTPUT_PER_MTOK: float = Field(default=10.0, ge=0)
+    ASSISTANT_TIMEOUT_SECONDS: float = Field(default=90.0, gt=0, le=600)
+    # Deterministic provider for isolated tests and browser E2E only (ENV=test).
+    ASSISTANT_MOCK: bool = False
+
+    @property
+    def assistant_enabled(self) -> bool:
+        return bool(self.ANTHROPIC_API_KEY.get_secret_value()) or (
+            self.ENV == "test" and self.ASSISTANT_MOCK
+        )
+
     @property
     def adzuna_enabled(self) -> bool:
         return bool(self.ADZUNA_APP_ID and self.ADZUNA_APP_KEY.get_secret_value())
@@ -176,6 +216,8 @@ class Settings(BaseSettings):
     def _production_requirements(self) -> "Settings":
         if self.COWORK_AI_MOCK_SCENARIO is not None and self.ENV != "test":
             raise ValueError("COWORK_AI_MOCK_SCENARIO is only available when ENV=test")
+        if self.ASSISTANT_MOCK and self.ENV != "test":
+            raise ValueError("ASSISTANT_MOCK is only available when ENV=test")
         if self.ENV == "production":
             if len(self.JWT_SECRET.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
                 raise ValueError(

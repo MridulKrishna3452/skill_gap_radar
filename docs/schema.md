@@ -336,6 +336,33 @@ Deleting a user cascades roadmaps, items, events and evidence. Catalog rows keep
 (`created_by`/`reviewed_by` become null). Deleting a resume or Cowork session nulls the
 reference. Roles, postings, skills and resources referenced by a roadmap cannot be deleted.
 
+## Forecasting (Phase 6; migration `0010`)
+
+| Table | Purpose and key rules |
+|---|---|
+| `forecast_runs` | One computation: status running/succeeded/failed, trigger manual/scheduled, `data_through` month, `input_hash`, thresholds (`config`), library `versions`, `summary`, error code. Partial unique indexes: one `running` run at a time; one `succeeded` run per `input_hash`. |
+| `skill_forecasts` | One row per (run, skill, role or all roles; NULLS NOT DISTINCT): `published` / `not_publishable` / `insufficient_data`, reason, usable `history_months`, first and last month, chosen model, selection and holdout sMAPE and MAE, baseline sMAPE, backtest error count, `growth`. |
+| `forecast_points` | Predicted share with `lower` and `upper` for each future month of a published forecast. Check `0 ≤ lower ≤ predicted ≤ upper ≤ 1`. |
+
+Deleting a skill or role cascades its forecasts; deleting a run cascades its rows. Only
+`published` forecasts have points.
+
+## Assistant corpus (Phase 6; migration `0011`)
+
+| Table | Purpose and key rules |
+|---|---|
+| `rag_documents` | One indexed source: `source_type` (learning_resource, curriculum_unit, job_posting, platform_doc), `source_ref` (row id or help page name), title, URL, `content_hash`, embedding model. Unique (type, ref). Never holds private user data. |
+| `rag_chunks` | Chunks of at most 180 words: text, generated `tsvector` (English, GIN index), 384-dimension embedding (HNSW, cosine). Unique (document, position). |
+
+## Career assistant (Phase 6; migration `0012`)
+
+| Table | Purpose and key rules |
+|---|---|
+| `assistant_consents` | Revocable consent to use personal data; at most one active per user (partial unique index). |
+| `assistant_sessions` | A conversation owned by a user (cascade on user deletion). |
+| `assistant_messages` | User and assistant messages with status (complete/streaming/cancelled/error), citations, tool names and statuses (never arguments or results), personal-context flag, withheld-sentence count. One `streaming` reply per session (partial unique index). |
+| `assistant_usage` | Usage ledger and budget reservations: day, status reserved/finalised/released, reserved and actual tokens, cost in micro-dollars, request id. Budgets are computed from it. |
+
 ## Analytics (derived; rebuilt from the tables above)
 
 ### `skill_demand_monthly`

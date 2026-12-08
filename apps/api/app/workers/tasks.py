@@ -15,11 +15,13 @@ from app.services.cowork import compare_session, generate_suggestions
 from app.services.cowork_mock import mock_model_call
 from app.services.curriculum.service import parse_document
 from app.services.extraction.service import extract_pending, mark_stale
+from app.services.forecasting.service import run_forecast
 from app.services.ingestion.adzuna import AdzunaConnector
 from app.services.ingestion.base import IngestionConfigError
 from app.services.ingestion.runner import execute_run
 from app.services.matching.embeddings import get_embedder
 from app.services.matching.service import embed_pending_postings
+from app.services.rag.indexer import reindex
 from app.services.resume import feedback
 from app.services.resume.service import process_resume
 from app.workers.celery_app import celery_app
@@ -160,3 +162,28 @@ def cowork_suggestions(session_id: str) -> dict[str, Any]:
             factory, uuid.UUID(session_id), settings, model_call=model_call
         )
     )
+
+
+@celery_app.task(name="forecast.run", soft_time_limit=3300, time_limit=3600)
+def forecast_run(trigger: str = "scheduled") -> dict[str, Any]:
+    """Refresh the demand series from stored postings, then forecast it. Reads the database
+    only (no external API) and is a no-op when nothing changed since the last run."""
+    settings = get_settings()
+
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
+        await _refresh(factory)
+        return await run_forecast(
+            factory, settings, trigger="scheduled" if trigger == "scheduled" else "manual"
+        )
+
+    return run_with_db(body)
+
+
+@celery_app.task(name="rag.reindex", soft_time_limit=1500, time_limit=1700)
+def rag_reindex() -> dict[str, int]:
+    """Rebuild the assistant's search index from shared sources. Idempotent."""
+
+    async def body(factory: async_sessionmaker[AsyncSession]) -> dict[str, int]:
+        return (await reindex(factory, get_embedder(get_settings()))).as_dict()
+
+    return run_with_db(body)

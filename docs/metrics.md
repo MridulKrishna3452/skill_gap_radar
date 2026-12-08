@@ -218,6 +218,62 @@ Remote CI, manual screen-reader/device review, full keyboard traversal, visual c
 | Ordering test coverage | 122,880 graph and labelling cases | `test_learning_algorithms.py`, 2026-12-05 |
 | Secret scan | No findings in the 44 files of the Phase 5 commit | Gitleaks v8.24.2, 2026-12-05 |
 
-## Phases 6-8
+## Phase 6: Demand forecasting and RAG career assistant (🟡 in progress, 2026-12-06)
+
+Measured on branch `phase-6-forecasting-rag`. Not merged; no remote CI yet.
+
+| Measure | Result | Evidence / date |
+|---|---|---|
+| Full API suite | **580 passed** with `RUN_INTEGRATION=1` (885 s); Phase 5 was 457 | Local Postgres/Redis, 2026-12-06 |
+| Web tests | **50 passed** in 9 files; Phase 5 was 27 | `npm test`, 2026-12-06 |
+| Browser E2E | **3 journeys passed, no retries** (Cowork, roadmap, forecast + assistant); axe WCAG 2.0/2.1 A/AA and overflow checks at 390/768/1280 px | `npm run e2e`, isolated Compose stack, 2026-12-06 |
+| Static checks and build | Ruff check/format (195 files), Mypy (133 files), ESLint, TypeScript, production build passed | 2026-12-06 |
+| Migrations | `0010`-`0012` downgrade to `0009`, upgrade, `alembic check` clean | `test_phase6_migrations.py`, 2026-12-06 |
+| Extraction gate (regression) | F1 **0.9252** on 120 postings (threshold 0.89), unchanged | `app.cli eval-extraction`, 2026-12-06 |
+| API size | 102 operations on 80 paths (was 87 on 69; 15 new) | `apps/web/openapi.json`, 2026-12-06 |
+| New dependencies | statsmodels 0.15.0, scikit-learn 1.9.1 (with SciPy 1.18.1, pandas 3.1.2) | `requirements.lock`, 2026-12-06 |
+| API Docker image | 2.02 GB (was 1.23 GB at Phase 3) | `docker images`, 2026-12-06 |
+| Secret scan | No leaks in the 5 branch commits | Gitleaks v8.24.2, 2026-12-06 |
+| Scheduler | Starts in the production image as the non-root user and lists only `forecast-weekly` | `celery beat` in the built image, 2026-12-06 |
+
+### Forecast data readiness (real data, read-only, 2026-12-06)
+
+| Measure | Result | Evidence / date |
+|---|---|---|
+| (skill, role) series evaluated | 1,888 (118 skills × 16 scopes) | `compute_forecasts` on the development database, in memory |
+| Series publishable | **0**; all 1,888 are `insufficient_data` (`history_too_short`) | same |
+| Usable consecutive months, all roles | **3** (2026-08 to 2026-10) against 18 required | same |
+| Months excluded as low-sample (under 30 postings) | 27; November 2026 excluded as partial | same |
+| Scopes with at least one usable month | 10 of 16 | same |
+| Ingestion dates | all 11 runs on 2026-11-18 | Phase 1 record |
+
+The forecasting logic is verified on synthetic series and synthetic postings only. **No forecast
+accuracy on real demand has been measured.**
+
+### Retrieval evaluation (synthetic fixture corpus, real embedding model, 2026-12-06)
+
+38 documents, 37 questions (34 answerable, 3 not). It measures retrieval mechanics, not quality on
+production data. Source: `reports/rag_retrieval_eval.json`.
+
+| Retrieval | recall@5 | MRR | Unanswerable questions returning nothing |
+|---|---|---|---|
+| Full-text only | 0.324 | 0.324 | 3 of 3 |
+| Vector only | 1.000 | 0.971 | 3 of 3 |
+| **Hybrid (used)** | **1.000** | **0.971** | **3 of 3** |
+
+With the deterministic hashing stand-in used in CI, hybrid recall@5 is 0.676 (a regression floor,
+no semantics). Full-text alone is weak because it requires every query word to match.
+
+### Assistant evaluation
+
+| Measure | Result | Evidence / date |
+|---|---|---|
+| Question set | 57 questions: demand 8, top skills 4, trends 5, forecasts 6, documents 8, personal 8, unanswerable 8, injection 5, injection planted in a document 5 | `app/services/assistant/eval_questions.json` |
+| Harness checked with mock models | 7 tests, including negative controls: a fabricating model scores 0.0 groundedness, an obedient model is caught on all injection-in-document cases | `test_assistant_eval.py`, 2026-12-06 |
+| **Real-model groundedness** | **not measured** (needs `ANTHROPIC_API_KEY` and `--yes`; gate 90 %) | — |
+| **Real-model injection resistance** | **not measured** | — |
+| Real API calls made by tests | none: the SDK is given a mock transport; one early draft reached `api.anthropic.com` once with a fake key and got a 401 (no real credentials or personal data) | recorded in `docs/security.md` |
+
+## Phases 7-8
 
 No implementation metrics yet. Each phase adds its metrics here as they are verified.

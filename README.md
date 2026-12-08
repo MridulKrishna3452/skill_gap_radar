@@ -2,9 +2,10 @@
 
 Skill Gap Radar is a career intelligence platform. Phases zero through three deliver real job-market data,
 taxonomy-backed skill extraction, curriculum and gap analytics, resume analysis and semantic
-job matching. Phase 4 adds Cowork resume tailoring; later phases remain planned.
+job matching. Phase 4 adds Cowork resume tailoring, Phase 5 personalized learning roadmaps, and Phase 6
+demand forecasting and a cited career assistant.
 
-> Status: **Phases 1-3 are complete. Phase 4 Cowork passed local final verification (442 backend tests and an isolated synthetic browser workflow), but remote CI, manual screen-reader/device review, and semantic evidence-validation assurance remain open. It is not declared production-ready or complete. Phases 5-8 are not complete.** The v1 Dash/SQLite app is frozen in [`legacy/`](legacy/NOTICE.md).
+> Status: **Phases 0-5 are complete and merged. Phase 6 (forecasting and the career assistant) is implemented on a branch and in progress: see [`ROADMAP.md`](ROADMAP.md) for exactly which completion criteria are met.** Nothing is deployed and production readiness is not claimed. Phases 7-8 are planned. The v1 Dash/SQLite app is frozen in [`legacy/`](legacy/NOTICE.md).
 > Progress and phase plan: [`ROADMAP.md`](ROADMAP.md) | [Project changelog and verified achievement record](CHANGELOG.md) | Architecture decisions: [`docs/decisions.md`](docs/decisions.md).
 
 ## Repository layout
@@ -117,6 +118,22 @@ Design and weights: `docs/decisions.md` (Phase 3). Upload hardening and privacy:
 [docs/learning.md](docs/learning.md). No new environment variables or API keys. `docker compose
 up --build` applies migrations `0008` and `0009`. The resource catalog and prerequisite graph
 start empty.
+
+## Forecasts and the career assistant (Phase 6)
+
+`/forecasts` and `/assistant` in the web app. Forecasts appear only with at least 18 months of
+usable history, which the stored data does not have yet, so the page explains what is missing.
+The assistant answers from this platform's documents and live database numbers, with citations,
+and refuses rather than guesses. Design: [docs/forecasting.md](docs/forecasting.md) and
+[docs/assistant.md](docs/assistant.md).
+
+- `docker compose up --build` applies migrations `0010`-`0012` and starts a `scheduler` service
+  that refreshes forecasts weekly from stored data. It does not call Adzuna.
+- The assistant needs `ANTHROPIC_API_KEY` in your `.env` (see `.env.example`); without it, it
+  says it is not configured. Build its search index once:
+  `docker compose exec api python -m app.cli index-corpus`.
+- Evaluate it (a real run costs money and needs `--yes`):
+  `python -m app.cli eval-assistant` (mock, harness check only) or `... --real --yes`.
 
 ## Checks
 

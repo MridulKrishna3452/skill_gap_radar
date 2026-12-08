@@ -15,12 +15,16 @@ from app.models import AuditLog, User
 
 ACTIONS = frozenset(
     {
+        "assistant.consent.grant",
+        "assistant.consent.withdraw",
+        "assistant.reindex",
         "auth.lockout",
         "auth.password_change",
         "auth.refresh_reuse",
         "curriculum.upload",
         "faculty.assign",
         "faculty.unassign",
+        "forecast.run",
         "ingestion.trigger",
         "learning.prerequisite.create",
         "learning.prerequisite.review",

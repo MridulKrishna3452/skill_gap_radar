@@ -1,6 +1,12 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
 from app.models.analytics import GapReport, SkillDemandMonthly
+from app.models.assistant import (
+    AssistantConsent,
+    AssistantMessage,
+    AssistantSession,
+    AssistantUsage,
+)
 from app.models.cowork import (
     CoworkAnnotation,
     CoworkConsent,
@@ -20,6 +26,7 @@ from app.models.curriculum import (
     UnitSkill,
     University,
 )
+from app.models.forecasting import ForecastPoint, ForecastRun, SkillForecast
 from app.models.jobs import Company, IngestionRun, JobPosting, JobSource, PostingSkill
 from app.models.learning import (
     LearningResource,
@@ -32,6 +39,7 @@ from app.models.learning import (
     SkillLearningResource,
     SkillPrerequisite,
 )
+from app.models.rag import RagChunk, RagDocument
 from app.models.resumes import PostingEmbedding, Resume
 from app.models.taxonomy import LearningContent, Role, RoleSkill, Skill, SkillAlias
 from app.models.users import (
@@ -44,6 +52,10 @@ from app.models.users import (
 )
 
 __all__ = [
+    "AssistantConsent",
+    "AssistantMessage",
+    "AssistantSession",
+    "AssistantUsage",
     "AuditLog",
     "Company",
     "Course",
@@ -59,6 +71,8 @@ __all__ = [
     "CoworkVersion",
     "CurriculumDocument",
     "FacultyProgramAssignment",
+    "ForecastPoint",
+    "ForecastRun",
     "GapReport",
     "IngestionRun",
     "JobPosting",
@@ -69,6 +83,8 @@ __all__ = [
     "PostingEmbedding",
     "PostingSkill",
     "Program",
+    "RagChunk",
+    "RagDocument",
     "RefreshToken",
     "Resume",
     "RoadmapItem",
@@ -81,6 +97,7 @@ __all__ = [
     "SkillAlias",
     "SkillDemandMonthly",
     "SkillDevelopmentEvidence",
+    "SkillForecast",
     "SkillLearningResource",
     "SkillPrerequisite",
     "StudentProfile",

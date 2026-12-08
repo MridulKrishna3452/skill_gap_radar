@@ -4,9 +4,11 @@ from app.api.deps import public_rate_limit
 from app.api.v1 import (
     admin,
     analytics,
+    assistant,
     auth,
     cowork,
     curriculum,
+    forecasts,
     health,
     ingestion,
     jobs,
@@ -36,5 +38,9 @@ for module in (
     ingestion,
     learning,
     learning_admin,
+    forecasts,
+    assistant,
 ):
     api_router.include_router(module.router, dependencies=_limited)
+    if hasattr(module, "admin_router"):
+        api_router.include_router(module.admin_router, dependencies=_limited)

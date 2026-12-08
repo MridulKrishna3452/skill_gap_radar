@@ -350,6 +350,41 @@ planned.
   - missing heading variants ("LEADERSHIP & ACHIEVEMENTS", "ACHIEVEMENTS & CERTIFICATIONS");
   - in Docker, a model cache unreadable by the non-root user.
 
+## Phase 6 design choices (owner decisions 2026-12-06)
+
+- **Forecast publication.** At least 18 consecutive months with 30 or more postings each;
+  partial months excluded; low-sample months are missing, not zero; selection by rolling-origin
+  backtest, a separate final holdout, sMAPE ≤ 30 % and strictly better than seasonal naive.
+  Details and the evidence for each rule: [forecasting.md](forecasting.md).
+- **No forecast without history.** The stored data has 3 usable months, so the pages show
+  "insufficient data" and nothing is invented. Collecting history (scheduled ingestion) or
+  licensing a historical dataset each needs a separate approval; scheduled Adzuna ingestion is
+  **not enabled**, and a test guards the beat schedule.
+- **Forecast growth in roadmaps.** λ = 0.5, increases only, capped at 0.25 share points, role
+  targets only, published forecasts only. Without one the Phase 5 priority is unchanged.
+- **Assistant model.** Configurable `ASSISTANT_MODEL`, default `claude-sonnet-5` (decision 5).
+  Real-model evaluation is deferred until the owner provides a key; the gate is 90 %
+  groundedness.
+- **Budgets.** 20 messages and 150,000 tokens per user per UTC day, 16,000 tokens per request,
+  and a global dollar ceiling (default $5 per day, a setting). Reserved atomically in Postgres
+  rather than Redis, so the ledger and the limit cannot disagree and a Redis outage cannot
+  disable the limit.
+- **Consent.** Explicit and revocable before gap or roadmap data is sent to Anthropic.
+  Questions themselves are processed by Anthropic and the page says so.
+- **Verification by server code, not by prompt.** Numbers must come from tools, citations
+  from retrieved sources, and answers are stripped of URLs and images. The model is trusted for
+  neither honesty nor safety. The cost is that some correct sentences may be withheld; the
+  evaluation reports how many.
+- **Embedding model in the API process.** The assistant embeds the question in the API process
+  (the Phase 3 note that the API never loads the model no longer holds for this one endpoint).
+  The image ships the model, so nothing is downloaded at run time.
+- **Postgres full-text uses AND semantics** (`websearch_to_tsquery`). On natural-language
+  questions it alone recalled 32 % of answers while vector search recalled all of them (real
+  model, synthetic corpus), so hybrid retrieval depends on the vector arm for recall and on
+  full-text for exact terms.
+- **Mocked tests and the SDK.** The SDK's HTTP layer (`httpx2`) is not intercepted by `respx`;
+  tests inject a mock transport and the suite points the SDK at a closed local port.
+
 ## Phase 5 design choices
 
 - **Separate prerequisite table.** `Skill.parent_id` is taxonomy hierarchy, not learning order.

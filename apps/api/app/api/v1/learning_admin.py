@@ -37,6 +37,7 @@ from app.models import (
 from app.services import audit
 from app.services.analytics.demand import add_months, month_floor, resolve_window
 from app.services.learning.algorithms import topological_order
+from app.services.learning.staleness import mark_roadmaps_stale_for_skills
 
 APPROVAL_LOCK = 5_000_008  # advisory lock id for prerequisite approvals
 
@@ -200,6 +201,15 @@ async def update_resource(
     if "currency" in values:
         values["currency"] = checked.currency
     skills = await _skill_ids(session, checked.skill_slugs)
+    old_skill_ids = set(
+        (
+            await session.scalars(
+                select(SkillLearningResource.skill_id).where(
+                    SkillLearningResource.resource_id == row.id
+                )
+            )
+        ).all()
+    )
     try:
         async with session.begin_nested():
             # Any change needs a fresh review before students see it again.
@@ -223,6 +233,7 @@ async def update_resource(
     except IntegrityError as exc:
         raise ConflictError("A learning resource with this canonical URL already exists") from exc
     await session.refresh(row)
+    await mark_roadmaps_stale_for_skills(session, {*skills.values(), *old_skill_ids})
     audit.record(
         session,
         "learning.resource.update",
@@ -248,6 +259,14 @@ async def review_resource(
     row.is_active = body.status == "approved"
     row.verified_at = datetime.now(UTC) if body.status == "approved" else None
     await session.flush()
+    linked = (
+        await session.scalars(
+            select(SkillLearningResource.skill_id).where(
+                SkillLearningResource.resource_id == row.id
+            )
+        )
+    ).all()
+    await mark_roadmaps_stale_for_skills(session, linked)
     audit.record(
         session,
         "learning.resource.review",
@@ -371,6 +390,7 @@ async def review_prerequisite(
     if body.rationale is not None:
         row.rationale = body.rationale
     await session.flush()
+    await mark_roadmaps_stale_for_skills(session, {row.prerequisite_skill_id, row.target_skill_id})
     audit.record(
         session,
         "learning.prerequisite.review",

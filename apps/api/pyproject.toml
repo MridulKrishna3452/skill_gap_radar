@@ -27,6 +27,8 @@ dependencies = [
     "anthropic>=1.0,<2",
     "fastembed>=0.7,<1",
     "rapidocr>=3.10,<4",
+    "statsmodels>=0.14,<1",
+    "scikit-learn>=1.5,<2",
 ]
 
 [project.optional-dependencies]
@@ -52,12 +54,14 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM"]
 ignore = ["B008"]  # FastAPI's Depends() in defaults is idiomatic
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "S311"]
 # Operator CLI: one-shot commands where blocking file I/O and non-crypto randomness are fine.
 "app/cli.py" = ["ASYNC230", "ASYNC240", "S311", "T201"]
 # Syllabi and job ads use en dashes as separators ("Unit 1 – Basics"); matching them is intended.
 "app/services/curriculum/parser.py" = ["RUF001"]
 "app/services/extraction/extractor.py" = ["RUF001"]
+# System prompt prose is kept as long lines so each rule stays one paragraph.
+"app/services/assistant/prompts.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -66,7 +70,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector.*"]
+module = ["pgvector.*", "statsmodels.*", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

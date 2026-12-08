@@ -323,6 +323,67 @@ async function activateWithKeyboard(control: Locator): Promise<void> {
   await control.press("Enter");
 }
 
+test("Forecast and assistant journey: honest forecasts, consent, cited answers, isolation", async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = `assistant-e2e-${randomUUID()}@example.test`;
+  const password = `E2E-only-${randomUUID()}-safe`;
+  expect((await page.request.post(`${apiBase}/auth/register`, { data: { email, password } })).status()).toBe(201);
+
+  await page.goto(`${webBase}/login`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/cowork$/);
+
+  // Forecasts: the disposable database has almost no history, so nothing may be forecast.
+  await page.getByRole("link", { name: "Forecasts" }).click();
+  await expect(page.getByRole("heading", { name: "Demand forecasts" })).toBeVisible();
+  await expect(page.getByText(/consecutive months/).first()).toBeVisible();
+  await expect(page.getByText(/not enough history to forecast/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Published forecasts" })).toHaveCount(0);
+  await page.locator("#forecast-skill").fill("python");
+  await page.getByRole("button", { name: "Python", exact: true }).click();
+  await expect(page.getByText("Insufficient data", { exact: true })).toBeVisible();
+  await expect(page.getByText(/prediction interval/)).toHaveCount(0);
+  await inspectResponsiveAccessibility(page);
+
+  // Assistant: consent is explicit, and answers carry citations.
+  await page.getByRole("link", { name: "Assistant" }).click();
+  await expect(page.getByRole("heading", { name: "Career assistant" })).toBeVisible();
+  await expect(page.getByText("Not shared", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Allow the assistant to use my gaps and roadmap/ }).click();
+  await expect(page.getByText("Sharing allowed", { exact: true })).toBeVisible();
+  await inspectResponsiveAccessibility(page);
+
+  await page.getByLabel("Ask a question").fill("How do roadmaps order skills? Is there a forecast for Python?");
+  await page.getByRole("button", { name: /Send/ }).click();
+  await expect(page.getByRole("article", { name: "Assistant reply" })).toContainText(/needs 18 months of history/, {
+    timeout: 90_000,
+  });
+  const reply = page.getByRole("article", { name: "Assistant reply" });
+  await expect(reply.getByRole("link", { name: "Source 1" })).toBeVisible();
+  await expect(reply.getByRole("region", { name: "Sources" })).toBeVisible();
+  await expect(page.getByText("Checked the forecast")).toBeVisible();
+  await expect(page.getByText(/19 of 20/)).toBeVisible();
+  await inspectResponsiveAccessibility(page);
+
+  // Another user can neither read nor continue this conversation.
+  const other = `other-e2e-${randomUUID()}@example.test`;
+  await page.request.post(`${apiBase}/auth/register`, { data: { email: other, password } });
+  const otherLogin = await page.request.post(`${apiBase}/auth/login`, { data: { email: other, password } });
+  const { access_token: otherToken } = (await otherLogin.json()) as { access_token: string };
+  const mine = await page.request.post(`${apiBase}/auth/login`, { data: { email, password } });
+  const { access_token: myToken } = (await mine.json()) as { access_token: string };
+  const sessions = (await (await page.request.get(`${apiBase}/assistant/sessions`, { headers: { Authorization: `Bearer ${myToken}` } })).json()) as Array<{ id: string }>;
+  expect(sessions).toHaveLength(1);
+  const foreign = await page.request.get(`${apiBase}/assistant/sessions/${sessions[0].id}`, { headers: { Authorization: `Bearer ${otherToken}` } });
+  expect(foreign.status()).toBe(404);
+
+  // Withdrawing consent is immediate.
+  await page.getByRole("button", { name: "Withdraw consent" }).click();
+  await expect(page.getByText("Not shared", { exact: true })).toBeVisible();
+});
+
 async function inspectResponsiveAccessibility(page: Page): Promise<void> {
   for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }]) {
     await page.setViewportSize(viewport);
