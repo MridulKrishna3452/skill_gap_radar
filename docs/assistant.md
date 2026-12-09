@@ -124,7 +124,7 @@ lock, so concurrent requests cannot overspend (tested with 8 concurrent requests
 limit of 3, and a global limit that fits one). It is finalised to real token counts afterwards,
 or released if the provider call failed without using tokens. A client disconnect finalises at a
 conservative estimate. Prices are settings (`ASSISTANT_PRICE_*_PER_MTOK`, defaults for
-`claude-sonnet-5`, checked 2026-11-03): keep them equal to the model's published price.
+`claude-sonnet-5-5`, checked 2026-12-09): keep them equal to the model's published price.
 
 ## Streaming protocol
 

@@ -362,7 +362,7 @@ planned.
   **not enabled**, and a test guards the beat schedule.
 - **Forecast growth in roadmaps.** λ = 0.5, increases only, capped at 0.25 share points, role
   targets only, published forecasts only. Without one the Phase 5 priority is unchanged.
-- **Assistant model.** Configurable `ASSISTANT_MODEL`, default `claude-sonnet-5` (decision 5).
+- **Assistant model.** Configurable `ASSISTANT_MODEL`, default `claude-sonnet-5-5` (changed from `claude-sonnet-5` on 2026-12-09: same $2/$10 price, current Sonnet; `ANTHROPIC_MODEL` for resume feedback and Cowork is unchanged).
   Real-model evaluation is deferred until the owner provides a key; the gate is 90 %
   groundedness.
 - **Budgets.** 20 messages and 150,000 tokens per user per UTC day, 16,000 tokens per request,

@@ -55,7 +55,7 @@ def message_start(input_tokens: int = 25) -> Event:
                 "id": "msg_1",
                 "type": "message",
                 "role": "assistant",
-                "model": "claude-sonnet-5",
+                "model": "claude-sonnet-5-5",
                 "content": [],
                 "stop_reason": None,
                 "stop_sequence": None,
@@ -118,7 +118,7 @@ async def test_streams_text_and_reports_usage() -> None:
     assert turn.input_tokens == 25 and turn.output_tokens == 12
     assert len(seen) == 1 and seen[0].url.path == "/v1/messages"
     request = json.loads(seen[0].content)
-    assert request["model"] == "claude-sonnet-5" and request["stream"] is True
+    assert request["model"] == "claude-sonnet-5-5" and request["stream"] is True
     assert request["max_tokens"] == 100 and request["system"] == "s"
     assert "temperature" not in request  # sampling parameters are rejected by current models
     assert seen[0].headers["x-api-key"] == "sk-test-not-real"
