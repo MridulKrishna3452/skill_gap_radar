@@ -390,6 +390,8 @@ async def cmd_eval_assistant(factory: Factory, args: argparse.Namespace) -> None
             "groundedness": round(report.groundedness, 4),
             "gate": GROUNDEDNESS_GATE,
             "gate_met": report.gate_met,
+            "answer_errors": report.answer_errors,
+            "incomplete": report.incomplete,
             "claims_real_model_result": report.claims_real_model_result,
             "metrics": {k: round(v, 4) for k, v in report.metrics.items()},
         }

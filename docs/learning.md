@@ -185,3 +185,27 @@ Student routes need the student role; another student's IDs return `404`.
   has no resume picker.
 - Evidence history starts when this phase is deployed; earlier changes are not backfilled.
 - The web page loads up to 100 roadmap revisions and 50 evidence events.
+
+## Resource review workflow and candidate catalog (2026-12-10)
+
+The workflow is unchanged from Phase 5 and verified end to end for the assistant by
+`tests/integration/test_resource_assistant.py`:
+
+1. An admin creates a resource (`POST /admin/learning/resources`). Only HTTPS links are accepted
+   (no private or reserved addresses); it starts `pending` and inactive.
+2. An admin approves, rejects or disables it (`PATCH .../review`). Only approved, active
+   resources are shown to students, used in roadmaps and indexed for the assistant.
+3. Any edit (`PATCH .../resources/{id}`) sends it back to `pending` and inactive, and it
+   disappears from retrieval at once, before any reindex.
+4. After approval, `index-corpus` (or the `rag.reindex` task) makes it findable by the assistant.
+5. Prerequisite edges are created and approved only by admins, one approval at a time, and an
+   approval that would close a cycle is refused.
+
+**The catalog is still empty.** [resources/candidate-resources.json](resources/candidate-resources.json)
+lists 17 candidates from official documentation sites (Python, Docker, Git, PostgreSQL,
+Kubernetes, MDN, TypeScript, React, FastAPI, scikit-learn, pandas, NumPy, Redis, Go, Rust, AWS).
+Each link returned HTTP 200 on 2026-12-10, which proves only that it is reachable. Every entry
+is valid against the creation schema, uses taxonomy slugs that exist, and has a description
+written for this project. **None has been imported or approved**: an admin must review each
+one (suitability, difficulty, hours) and create it through the API, then approve it. The
+catalog counts as populated only after that.

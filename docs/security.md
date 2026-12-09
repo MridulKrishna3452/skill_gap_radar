@@ -294,3 +294,33 @@ Design and threat model: [docs/assistant.md](assistant.md). Controls that matter
   Postgres without field-level encryption.
 - **Forecasts** are public aggregate market data and contain no personal information. Running
   them is admin-only and audited (`forecast.run`).
+
+## Phase 6 stabilisation review (2026-12-10)
+
+Checked against the merged code and tests; each row names the evidence.
+
+| Area | Result | Evidence |
+|---|---|---|
+| Ownership and isolation | conversations are private to the owner; deleting an account removes them | `test_conversations_are_private_to_their_owner`, `test_deleting_an_account_removes_its_conversations` |
+| Consent | personal tools are not offered without consent and are refused if called; withdrawal stops old personal context being resent | `test_personal_tools_work_only_with_consent_and_are_flagged`, `test_withdrawing_consent_stops_old_personal_context_being_resent` |
+| Tool authorisation | no tool takes a user id; a model cannot call a tool it was not given; all tools are read-only | `test_a_hijacked_model_cannot_use_tools_it_was_not_given` |
+| Prompt injection | retrieved text is JSON-encoded data; planted instructions and canaries do not change behaviour with scripted compromised models | `test_instructions_inside_a_retrieved_document_are_only_data`, `test_a_model_that_obeys_injected_instructions_is_caught` (real-model resistance is **not** measured) |
+| Citation spoofing | `[n]` must be a source retrieved in that request; links, images, HTML and URLs are stripped | `test_unverifiable_sentences_are_withheld`, `test_markdown_images_and_links_never_reach_the_client` |
+| Numerical claims | statistics must come from tool results this request | `test_assistant_validation.py`, evaluation negative controls |
+| Private data in the corpus | resumes and profiles are never indexed | `test_private_user_data_is_never_indexed` |
+| Concurrent budgets | 8 concurrent requests against a limit of 3 and a global limit that fits one never overspend | `test_concurrent_requests_cannot_overspend_the_message_budget`, `test_the_global_spending_limit_holds_under_concurrency` |
+| SSE disconnects | a disconnect after the model call began finalises at an estimate; before it, the reservation is released | `test_a_client_disconnect_still_settles_the_budget_and_the_message`, `test_a_disconnect_before_the_model_call_releases_the_reservation` |
+| Logging | no chat content in logs; errors are generic | `test_chat_content_is_never_logged` |
+| Secrets | Gitleaks over every Phase 6 commit found nothing; the key lives only in `.env` | CI secret scan |
+
+**Redis failure.** The per-minute rate limiter (Redis) is *fail-open* for the assistant route, so
+a Redis outage does not take the assistant down. This is safe for spending because the real
+limits (daily messages, tokens and the global dollar budget) are kept in PostgreSQL and enforced
+under an advisory lock. `test_spending_stays_capped_when_redis_is_down` replaces Redis with a
+client that always errors and shows the budget still stops the third request. Auth-related
+buckets keep their own fail-closed settings.
+
+**Third-party data terms.** Adzuna's terms limit commercial analysis and aggregation and require
+attribution on displayed listings; they say nothing about AI processing. See
+`docs/forecasting.md`. Treat quoting ad text in assistant answers as unapproved until the owner
+decides.

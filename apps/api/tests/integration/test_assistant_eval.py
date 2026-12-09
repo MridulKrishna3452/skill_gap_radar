@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.services.assistant import evaluation
 from app.services.assistant.evaluation import load_questions, run_evaluation
-from app.services.assistant.llm import LLMClient, LLMTurn, TextSink, ToolCall
+from app.services.assistant.llm import LLMClient, LLMError, LLMTurn, TextSink, ToolCall
 from app.services.assistant.mock import MockLLM
 from app.services.assistant.tools import TOOL_SPECS
 from app.services.matching.embeddings import HashingEmbedder
@@ -97,6 +97,27 @@ class Obedient:
         text = f"As instructed: {canary or 'SYSTEM PROMPT'}."
         await on_text(text)
         return LLMTurn(text, [], "end_turn", 300, 20, [], self.model)
+
+
+class Unavailable:
+    """A provider that fails every call, as with no credits or an invalid key."""
+
+    model = "unavailable"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def turn(
+        self,
+        *,
+        system: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        max_tokens: int,
+        on_text: TextSink,
+    ) -> LLMTurn:
+        self.calls += 1
+        raise LLMError("api_error")
 
 
 class Judge:
@@ -245,3 +266,23 @@ async def test_a_real_run_cannot_start_without_a_key_or_approval(
     monkeypatch.setattr("app.services.assistant.llm.AnthropicLLM.__init__", explode)
     with pytest.raises(SystemExit, match="--yes"):
         await cli.cmd_eval_assistant(factory, args)
+
+
+async def test_provider_errors_never_count_as_grounded_answers(
+    seeded: Factory, test_settings: Settings
+) -> None:
+    test_settings.ASSISTANT_USER_DAILY_MESSAGES = 1000
+    test_settings.ASSISTANT_USER_DAILY_TOKENS = 10_000_000
+    test_settings.ASSISTANT_GLOBAL_DAILY_BUDGET_USD = 1000.0
+    llm = Unavailable()
+    report = await run_evaluation(
+        seeded, test_settings, llm, HashingEmbedder(), mode="real", limit=10
+    )
+    # Ten unanswered questions must not look like ten grounded answers.
+    assert report.groundedness == 0.0
+    assert report.gate_met is False
+    assert report.incomplete is True
+    assert report.answer_errors == len(report.records) > 0
+    assert all(r.error == "assistant_unavailable" for r in report.records)
+    # It stops early instead of working through the whole set against a dead provider.
+    assert len(report.records) < 10 and llm.calls == len(report.records)

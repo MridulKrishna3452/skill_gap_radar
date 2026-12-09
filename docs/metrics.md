@@ -274,6 +274,23 @@ no semantics). Full-text alone is weak because it requires every query word to m
 | **Real-model injection resistance** | **not measured** | — |
 | Real API calls made by tests | none: the SDK is given a mock transport; one early draft reached `api.anthropic.com` once with a fake key and got a 401 (no real credentials or personal data) | recorded in `docs/security.md` |
 
+### Stabilisation and validation (2026-12-10)
+
+| Measure | Result | Source |
+|---|---|---|
+| Full backend suite, run 1 | 585 passed in 467.6 s | `pytest` with `RUN_INTEGRATION=1`, 2026-12-10 |
+| Full backend suite, run 2 (immediately after) | 585 passed in 625.5 s | same |
+| Disconnect tests under load | 8 of 8 runs passed with all 20 cores saturated | stress loop, 2026-12-10 |
+| Earlier full run (before the fix) | 579 passed, 1 failed (the racy disconnect test, load-dependent) | 2026-12-10 |
+| Web unit tests | 50 passed in 9 files | `vitest run` from PowerShell |
+| Browser E2E | 3 journeys passed, no retries | `npm run e2e`, mock model, key blanked |
+| Ruff / format / mypy | pass / 196 files / 133 source files | 2026-12-10 |
+| Dev corpus | 2,551 documents (395 curriculum units, 2,151 postings, 5 help pages), 2,560 chunks, 0 without an embedding, 0 approved resources | dev DB, 2026-12-09/10 |
+| Real-model evaluation cost estimate | about $2.55 for 57 questions on `claude-sonnet-5-5` | `eval-assistant --real` (no `--yes`, no call made) |
+| Forecast data readiness | unchanged: 1,888 series, all `insufficient_data`; 3 usable months of 18; postings by posted month Aug 76, Sep 303, Oct 984, Nov 746 (partial); all 11 ingestion runs on 2026-11-18 | dev DB, 2026-12-10 |
+| Candidate resources | 17 official-site links, all HTTP 200 on 2026-12-10 (reachability only; none imported or approved) | `docs/resources/candidate-resources.json` |
+| Real-model groundedness / injection resistance / real forecast error | **not measured** | blocked, see `docs/phase6-acceptance.md` |
+
 ## Phases 7-8
 
 No implementation metrics yet. Each phase adds its metrics here as they are verified.
