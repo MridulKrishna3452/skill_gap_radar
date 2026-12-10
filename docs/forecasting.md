@@ -124,3 +124,55 @@ To get real forecasts you need history, from one of:
 The forecasting code is tested on synthetic series and on synthetic postings in the test
 database. Those tests prove the logic, not forecast accuracy on real demand, and no real
 forecast error has been recorded.
+
+## Ingestion review and Adzuna terms (2026-12-10)
+
+**Ingestion code** (`app/services/ingestion/`). Reviewed, not changed:
+
+| Concern | How it is handled |
+|---|---|
+| Pagination | 50 results a page, stops at the first short page, capped at `ADZUNA_MAX_PAGES_PER_RUN` (20) |
+| Rate limiting | at least `ADZUNA_MIN_SECONDS_BETWEEN_CALLS` (3 s) between pages |
+| Retries | up to 3 attempts with exponential backoff on network errors, 429 and 5xx; 401/403 stop the run |
+| Duplicates | enforced by the database: `(source_id, external_id)` and `content_hash` are unique; re-running is safe (runs 2-11 on 2026-11-18 skipped 3-50 duplicates each) |
+| Dates | ISO timestamps parsed to timezone-aware values; unusable records are counted as problems, not guessed |
+| Logging | problem messages never contain credentials; every run records fetched, inserted, duplicates, errors |
+| Not handled | the `Retry-After` header is not honoured (fixed backoff is used); a single run sees only ads that are live that day |
+
+The last point matters for forecasting: Adzuna returns *current* adverts, so one snapshot cannot
+rebuild past months. History accumulates only from repeated runs over time.
+
+**Adzuna's terms** (<https://developer.adzuna.com/docs/terms_of_service>, read 2026-12-10; this
+is a summary of the page, not legal advice, and the terms may change):
+
+- Permitted use is listed as personal job search, publishing Adzuna ad listings, publishing
+  salary estimates, and personal and academic research. "Any other use, including commercial
+  analysis, resale of data, and sales prospecting or lead generation, requires our written
+  agreement."
+- The free key is "intended for evaluating the API". Commercial, government or academic
+  organisations get a 14-day trial for checking coverage and quality, during which the data may
+  not be used "in aggregation (including ... vacancy counts, average salaries etc) to deliver any
+  ongoing work or research". A licence is needed for any product that generates revenue or leads.
+- Published listings must carry an "Adzuna" label (at least 116 x 23 px) linked to the Adzuna
+  site.
+- Not stated: a storage time limit, long-term archiving, use with AI models, or sending ad text
+  to a third-party processor. After termination, acquired data must be removed from published
+  pages.
+- Request limits are shown in the account, not on the public pages.
+
+What this means here. Demand shares are an aggregation of vacancy counts, and the assistant
+quotes ad snippets. Whether the project qualifies as "academic research" or needs written
+agreement is the owner's decision, ideally confirmed with Adzuna through
+<https://www.adzuna.co.uk/jobs/contact-us.html>. The web app does not currently display Adzuna
+listings or the Adzuna label; if listings or snippets are shown to users, add the required
+attribution first. **Scheduled ingestion stays off until the owner has decided this.**
+
+### Safe procedure to start history collection (after approval)
+
+1. Settle the terms question above (and the declared use when registering the API key).
+2. Put `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` in `.env` yourself.
+3. Run one manual ingestion and check the run record (`ingestion_runs`) before scheduling anything.
+4. Add a monthly Celery beat entry for ingestion; `test_forecast_schedule.py` deliberately fails
+   until that test is updated by the owner's decision.
+5. A forecast becomes publishable only after 18 consecutive months with 30 or more postings
+   each; nothing before then is shown as a prediction.

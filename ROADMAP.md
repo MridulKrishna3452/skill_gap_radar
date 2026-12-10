@@ -16,7 +16,7 @@ Architecture decisions (data sources, LLM, auth, infrastructure): [docs/decision
 | 3 | Resume intelligence and semantic job matching | âœ… Complete (2026-12-01; PR #6 merged, three checks passed; Candidate B nDCG@10 = 0.8267) | 1, 2 |
 | 4 | Cowork: evidence-grounded resume improvement | ✅ Complete (PR #7 merged, `503022c`; accessibility confirmed by the owner) | 1, 2, 3 |
 | 5 | Personalized learning roadmaps | ✅ Complete (2026-12-05; PR #8 merged as `04d8caf`; five CI checks passed on the PR and on `main`) | 1, 2, 3, 4 |
-| 6 | Demand forecasting and RAG career assistant | 🟡 In progress (implemented on branch `phase-6-forecasting-rag`; 2 of 5 criteria met; real-model evaluation, remote CI and merge outstanding) | 1, 3, 4, 5 |
+| 6 | Demand forecasting and RAG career assistant | 🟡 In progress (merged to `main` as PR #10; 2 of 5 criteria met; real-model evaluation, real-data forecasts and the resource catalog are blocked on external dependencies; see [docs/phase6-acceptance.md](docs/phase6-acceptance.md)) | 1, 3, 4, 5 |
 | 7 | Next.js frontend and complete integration | âšª Not started (reusable frontend foundation begins in Phase 4) | 2, 3, 4, 5, 6 |
 | 8 | Testing, security and deployment | âšª Not started | 0â€“7 |
 
@@ -725,6 +725,10 @@ Design: [docs/forecasting.md](docs/forecasting.md), [docs/assistant.md](docs/ass
 - Web: `/forecasts` and `/assistant` (consent, citations, budget, all states); header fixed to
   fit six items.
 
+**Stabilisation and acceptance audit (2026-12-10, local changes not yet committed or in CI).** Full audit in [docs/phase6-acceptance.md](docs/phase6-acceptance.md): 53 of 60 checklist items complete (engineering 45/45, automated validation 8/9, real-world outcomes 0/6). This is a progress indicator, not completion.
+- Status by outcome: (1) engineering implementation **complete**; (2) automated validation **complete locally** (585 backend tests passed twice in a row, 50 web tests, 3 browser journeys, lint, types, build, migrations, secret scan), CI on the new changes pending a push; (3) real-model evaluation **blocked** (credits and approval; about $2.55); (4) real-data forecast publication **blocked** (3 of 18 months; ingestion needs approval and Adzuna's terms need a decision); (5) resource catalog **blocked** (empty; 17 official-site candidates prepared, none approved); (6) CI: PR #10 passed, the new changes have not been through CI.
+- Fixed: a racy disconnect test (it slept instead of waiting for the model call) and an evaluation-harness defect where provider errors counted as grounded answers (a dead provider would have scored 100 %). Added tests for the resource review workflow through the admin API, for spending caps with Redis down, and for a disconnect before the model call.
+
 **Known limitations and what remains**
 - **No forecast can be published on today's data**: all 1,888 series are `insufficient_data`
   (3 usable months against 18). Needs monthly ingestion over time (not enabled; needs approval)
@@ -736,7 +740,7 @@ Design: [docs/forecasting.md](docs/forecasting.md), [docs/assistant.md](docs/ass
 - Answer checks are lexical; semantic faithfulness depends on the model.
 - Adzuna's terms for quoting posting text in answers are unchecked.
 - The API image grew from 1.23 GB to 2.02 GB (pandas, SciPy, statsmodels, scikit-learn).
-- Pending: pull request, remote CI on the closing commit, owner review.
+- PR #10 merged as `feea4c1`; CI on `main` passed. Outstanding: the blocked outcomes above.
 
 ---
 
@@ -844,6 +848,7 @@ update, load-test scripts and results, public demo URL.
 | 2026-12-05 | **Phase 4 reconciled to complete** (PR #7 merged, accessibility confirmed by the owner; remote check results not verified here). **Phase 5 started** on the owner's instruction and implemented: gap reports for role or job, reviewed prerequisite graph and resource catalog, versioned roadmaps with progress and evidence history, migrations `0008` and `0009`, `/roadmaps` web page. Local gates: 457 backend tests, 27 web tests, 2 browser journeys, lint, types, build, migration round trip, extraction F1 0.9252. Not yet committed; CI outstanding, so Phase 5 stays in progress. |
 | 2026-12-05 | **Phase 5 complete.** PR #8 opened; the first CI run failed the browser accessibility scan (colour sampled mid-transition), fixed in `342da38`; all five checks passed on that commit. PR #8 was merged as `04d8caf` and all five checks passed again on `main`. Nothing deployed. Phase 6 not started and needs approval. |
 | 2026-12-06 | **Phase 6 implemented on branch `phase-6-forecasting-rag` (not merged; 2 of 5 criteria met).** Forecasting (3 models, rolling-origin backtest, holdout, intervals, publishability), hybrid RAG, the Claude career assistant with consent, verification and budgets, forecast-based roadmap priorities with staleness flags, `/forecasts` and `/assistant` pages, migrations `0010`-`0012`. Local gates: 580 backend tests, 50 web tests, 3 browser journeys, lint, types, build, migration round trip, extraction gate 0.9252. Real-model assistant evaluation not run (needs the owner's key); no forecast is publishable on the current data. Phase 6 stays in progress. |
+| 2026-12-10 | **Phase 6 stabilisation audit (still In progress).** Two consecutive clean full backend runs (585 passed), 50 web tests, 3 browser journeys. Fixed a racy disconnect test and an evaluation harness defect (provider errors scored as grounded). Re-measured real data: still 3 usable months of 18. Reviewed Adzuna's terms (commercial analysis and aggregation need written agreement; attribution required). Real-model evaluation estimated at about $2.55 and blocked on credits and approval; resource catalog empty, 17 official-site candidates prepared for admin review. Local changes uncommitted. Nothing pushed or deployed. |
 
 ## Quality and change-separation audit update (2026-12-05)
 

@@ -17,7 +17,7 @@ const budget = {
   tokens_remaining: 120000, resets_at: "2026-12-07T00:00:00Z",
 };
 const status = (over: Partial<AssistantStatus> = {}): AssistantStatus => ({
-  available: true, reason: null, model: "claude-sonnet-5",
+  available: true, reason: null, model: "claude-sonnet-5-5",
   consent: { active: false, granted_at: null, scope: "send_personal_context_to_anthropic", description: "Lets the assistant read your gap report and roadmap." },
   budget, notice: "Your messages are processed by Anthropic's Claude.", ...over,
 });

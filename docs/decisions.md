@@ -362,7 +362,7 @@ planned.
   **not enabled**, and a test guards the beat schedule.
 - **Forecast growth in roadmaps.** λ = 0.5, increases only, capped at 0.25 share points, role
   targets only, published forecasts only. Without one the Phase 5 priority is unchanged.
-- **Assistant model.** Configurable `ASSISTANT_MODEL`, default `claude-sonnet-5` (decision 5).
+- **Assistant model.** Configurable `ASSISTANT_MODEL`, default `claude-sonnet-5-5` (changed from `claude-sonnet-5` on 2026-12-09: same $2/$10 price, current Sonnet; `ANTHROPIC_MODEL` for resume feedback and Cowork is unchanged).
   Real-model evaluation is deferred until the owner provides a key; the gate is 90 %
   groundedness.
 - **Budgets.** 20 messages and 150,000 tokens per user per UTC day, 16,000 tokens per request,
@@ -384,6 +384,9 @@ planned.
   full-text for exact terms.
 - **Mocked tests and the SDK.** The SDK's HTTP layer (`httpx2`) is not intercepted by `respx`;
   tests inject a mock transport and the suite points the SDK at a closed local port.
+- **Evaluation integrity (2026-12-10).** A provider error is never an answer: it counts as ungrounded, makes the run incomplete (the gate cannot be met) and a run stops after three consecutive errors. Found because an unfunded key would otherwise have scored 100 %.
+- **Redis outage (2026-12-10).** The assistant's per-minute rate limit stays fail-open so an outage does not take the assistant down; spending is bounded by the PostgreSQL budgets, which are tested with Redis down.
+- **Adzuna terms (2026-12-10).** Commercial analysis and aggregation such as vacancy counts require Adzuna's written agreement, and displayed listings need attribution. Recurring ingestion stays off until the owner decides.
 
 ## Phase 5 design choices
 

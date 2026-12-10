@@ -166,7 +166,7 @@ class Settings(BaseSettings):
     FORECAST_GROWTH_WEIGHT: float = Field(default=0.5, ge=0, le=2)
 
     # Career assistant (Phase 6; docs/assistant.md). Budgets are per UTC day.
-    ASSISTANT_MODEL: str = "claude-sonnet-5"
+    ASSISTANT_MODEL: str = "claude-sonnet-5-5"
     ASSISTANT_USER_DAILY_MESSAGES: int = Field(default=20, ge=1)
     ASSISTANT_USER_DAILY_TOKENS: int = Field(default=150_000, ge=1000)
     # One request may use at most this many tokens across all model calls; it is also the

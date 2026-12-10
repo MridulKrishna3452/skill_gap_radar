@@ -3,8 +3,9 @@
 import asyncio
 import json
 import logging
+import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -57,6 +59,9 @@ class ScriptedLLM:
         self.steps = list(steps)
         self.repeat_last = repeat_last
         self.requests: list[dict[str, Any]] = []
+        # Set as soon as the engine has handed a request to the model: lets a test act at a
+        # known point instead of guessing with a sleep.
+        self.started = asyncio.Event()
 
     async def turn(
         self,
@@ -75,6 +80,7 @@ class ScriptedLLM:
                 "max_tokens": max_tokens,
             }
         )
+        self.started.set()
         step = self.steps[0] if self.repeat_last and len(self.steps) == 1 else self.steps.pop(0)
         if step.delay:
             await asyncio.sleep(step.delay)
@@ -496,6 +502,35 @@ async def test_message_budget_is_enforced_and_rejects_leave_no_trace(
     assert status["budget"]["messages_remaining"] == 0
 
 
+class BrokenRedis:
+    """Every Redis call fails, as when the server is down."""
+
+    def pipeline(self, *args: Any, **kwargs: Any) -> Any:
+        raise RedisConnectionError("redis is down")
+
+
+async def test_spending_stays_capped_when_redis_is_down(
+    api: AsyncClient, student: Any, factory: Factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The per-minute rate limiter lives in Redis and fails open for this route; the message and
+    # token budgets live in PostgreSQL, so they must hold on their own.
+    monkeypatch.setattr(app_of(api).state, "redis", BrokenRedis())
+    app_of(api).state.settings.ASSISTANT_USER_DAILY_MESSAGES = 2
+    use_llm(api, ScriptedLLM(Step(text="OK."), repeat_last=True))
+    sid = await new_session(api, student.headers)
+    for _ in range(2):
+        assert (await ask(api, student.headers, sid, "hi"))[0] == 200
+    code, _, response = await ask(api, student.headers, sid, "over the limit")
+    assert code == 429 and response.json()["error"]["code"] == "assistant_budget_exceeded"
+    async with factory() as s:
+        used = await s.scalar(
+            select(func.count())
+            .select_from(AssistantUsage)
+            .where(AssistantUsage.status != "released")
+        )
+    assert used == 2  # exactly the two allowed requests were charged
+
+
 async def test_token_budget_limits_the_size_of_a_request_and_then_blocks(
     api: AsyncClient, student: Any
 ) -> None:
@@ -662,7 +697,9 @@ async def test_a_client_disconnect_still_settles_the_budget_and_the_message(
             pass
 
     task = asyncio.create_task(consume())
-    await asyncio.sleep(0.5)  # the model call is in flight
+    # Wait for the model call to actually begin (retrieval can be slow on a busy machine), then
+    # disconnect. The bound only turns a hang into a failure; it is not a delay.
+    await asyncio.wait_for(llm.started.wait(), timeout=30)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
@@ -671,6 +708,51 @@ async def test_a_client_disconnect_still_settles_the_budget_and_the_message(
         assert message is not None and message.status == "cancelled"
     usage = (await usage_rows(factory))[0]
     assert usage.status == "finalised" and usage.input_tokens > 0  # estimated, never left reserved
+
+
+class GatedEmbedder(HashingEmbedder):
+    """Blocks inside retrieval, before any model call, until the test lets it go."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.entered.set()
+        self.release.wait(timeout=30)
+        return super().embed(texts)
+
+
+async def test_a_disconnect_before_the_model_call_releases_the_reservation(
+    factory: Factory, make_user: Any, test_settings: Settings
+) -> None:
+    user = await make_user("student")
+    llm = ScriptedLLM(Step(text="never requested"))
+    embedder = GatedEmbedder()
+    req, reply_id = await _start_reply(factory, test_settings, user)
+
+    async def consume() -> None:
+        async for _ in run_reply(
+            req, factory=factory, settings=test_settings, llm=llm, embedder=embedder
+        ):
+            pass
+
+    task = asyncio.create_task(consume())
+    await asyncio.to_thread(embedder.entered.wait, 30)  # retrieval is running; no model call yet
+    task.cancel()
+    try:
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    finally:
+        embedder.release.set()
+    assert not llm.started.is_set() and llm.requests == []
+    async with factory() as s:
+        message = await s.get(AssistantMessage, reply_id)
+        assert message is not None and message.status == "cancelled"
+    usage = (await usage_rows(factory))[0]
+    # Nothing was sent to the provider, so nothing is charged: the reservation is released.
+    assert usage.status == "released" and usage.input_tokens == 0
 
 
 async def test_closing_the_stream_early_settles_too(

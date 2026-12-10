@@ -1,0 +1,228 @@
+{
+  "_about": "Candidate learning resources. NOT imported, NOT approved. Every link returned HTTP 200 on 2026-12-10; that checks reachability only, not suitability. An admin must review each one (see docs/learning.md). Descriptions are written for this project, not copied.",
+  "resources": [
+    {
+      "title": "The Python Tutorial",
+      "provider": "Python Software Foundation",
+      "canonical_url": "https://docs.python.org/3/tutorial/",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "The official walkthrough of the Python language.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "python"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Docker Learn: get started",
+      "provider": "Docker Docs",
+      "canonical_url": "https://docs.docker.com/learn/",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Docker's own introductory learning path for containers.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "docker"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Pro Git (the book)",
+      "provider": "Git project",
+      "canonical_url": "https://git-scm.com/book/en/v2",
+      "resource_type": "book",
+      "pricing_status": "free",
+      "description": "The free official book on Git, from basics to internals.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "git"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "PostgreSQL Tutorial",
+      "provider": "PostgreSQL Global Development Group",
+      "canonical_url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Official PostgreSQL tutorial: SQL basics, tables, queries, transactions.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "postgresql",
+        "sql"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Learn Kubernetes Basics",
+      "provider": "Kubernetes Documentation",
+      "canonical_url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Interactive introduction to deploying and scaling applications on Kubernetes.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "kubernetes"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "JavaScript Guide",
+      "provider": "MDN Web Docs (Mozilla)",
+      "canonical_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+      "resource_type": "documentation",
+      "pricing_status": "free",
+      "description": "MDN's guide to the JavaScript language.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "javascript"
+      ]
+    },
+    {
+      "title": "TypeScript Handbook: The TypeScript Handbook",
+      "provider": "Microsoft TypeScript team",
+      "canonical_url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+      "resource_type": "documentation",
+      "pricing_status": "free",
+      "description": "The official handbook introduction to TypeScript.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "typescript"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Learn React",
+      "provider": "React team (react.dev)",
+      "canonical_url": "https://react.dev/learn",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "The official React learning path.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "react"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "FastAPI Tutorial - User Guide",
+      "provider": "FastAPI documentation",
+      "canonical_url": "https://fastapi.tiangolo.com/tutorial/",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Step-by-step official tutorial for building APIs with FastAPI.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "fastapi",
+        "rest-api",
+        "python"
+      ]
+    },
+    {
+      "title": "scikit-learn User Guide",
+      "provider": "scikit-learn developers",
+      "canonical_url": "https://scikit-learn.org/stable/user_guide.html",
+      "resource_type": "documentation",
+      "pricing_status": "free",
+      "description": "The official guide to machine-learning algorithms in scikit-learn.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "scikit-learn",
+        "machine-learning"
+      ]
+    },
+    {
+      "title": "10 minutes to pandas",
+      "provider": "pandas documentation",
+      "canonical_url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Short official introduction to pandas data structures.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "pandas",
+        "python"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "NumPy: the absolute basics for beginners",
+      "provider": "NumPy documentation",
+      "canonical_url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "Official beginner guide to NumPy arrays.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "numpy",
+        "python"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Redis: Get started",
+      "provider": "Redis documentation",
+      "canonical_url": "https://redis.io/docs/latest/develop/get-started/",
+      "resource_type": "documentation",
+      "pricing_status": "free",
+      "description": "Official getting-started documentation for Redis.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "redis"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "A Tour of Go",
+      "provider": "The Go project",
+      "canonical_url": "https://go.dev/tour/",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "The official interactive introduction to Go.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "go"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "provider": "The Rust project",
+      "canonical_url": "https://doc.rust-lang.org/book/",
+      "resource_type": "book",
+      "pricing_status": "free",
+      "description": "The official book on Rust.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "rust"
+      ]
+    },
+    {
+      "title": "Structuring content with HTML",
+      "provider": "MDN Web Docs (Mozilla)",
+      "canonical_url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
+      "resource_type": "tutorial",
+      "pricing_status": "free",
+      "description": "MDN's learning module on HTML structure.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "html"
+      ],
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Getting started with Amazon S3",
+      "provider": "AWS Documentation",
+      "canonical_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/GetStartedWithS3.html",
+      "resource_type": "documentation",
+      "pricing_status": "free",
+      "description": "AWS's official getting-started guide for S3.",
+      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "skill_slugs": [
+        "aws"
+      ],
+      "difficulty": "beginner"
+    }
+  ]
+}
