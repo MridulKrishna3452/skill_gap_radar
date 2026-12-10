@@ -67,3 +67,5 @@ def _no_real_anthropic_api(monkeypatch: pytest.MonkeyPatch) -> None:
     any client that is built without an explicit transport at a closed local port, so a test
     that forgets to inject a fake can never reach the real API."""
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")
+    # A developer's real key in .env must never reach a test: tests that need a key pass one.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")

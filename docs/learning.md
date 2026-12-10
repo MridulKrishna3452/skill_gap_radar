@@ -201,11 +201,43 @@ The workflow is unchanged from Phase 5 and verified end to end for the assistant
 5. Prerequisite edges are created and approved only by admins, one approval at a time, and an
    approval that would close a cycle is refused.
 
-**The catalog is still empty.** [resources/candidate-resources.json](resources/candidate-resources.json)
-lists 17 candidates from official documentation sites (Python, Docker, Git, PostgreSQL,
-Kubernetes, MDN, TypeScript, React, FastAPI, scikit-learn, pandas, NumPy, Redis, Go, Rust, AWS).
-Each link returned HTTP 200 on 2026-12-10, which proves only that it is reachable. Every entry
-is valid against the creation schema, uses taxonomy slugs that exist, and has a description
-written for this project. **None has been imported or approved**: an admin must review each
-one (suitability, difficulty, hours) and create it through the API, then approve it. The
-catalog counts as populated only after that.
+**The catalog is still empty. Nothing has been imported or approved.**
+[resources/candidate-resources.json](resources/candidate-resources.json) holds 17 candidates from
+official sites. The owner approved them for import on 2026-12-10, subject to the corrections below,
+which are applied. Each page was fetched on 2026-12-10 and its URL, status (200 for all 17),
+title, provider and topic compared with the entry. The file is checked on every test run
+(`tests/unit/test_candidate_resources.py`) against the real admin schema, HTTPS-only URLs,
+unique URLs and titles, taxonomy slugs, and the absence of invented hours or prices.
+
+What was corrected: titles for Docker ("Docker Learn"), TypeScript ("The TypeScript Handbook"),
+React ("React Quick Start") and Redis ("Redis quick starts", a hub of several quick starts, so no
+difficulty); the `python` tag was removed from FastAPI, pandas and NumPy (they keep their own
+skill tags); descriptions now state only what each page says; difficulty is kept only where the
+page itself signals an introduction (Python tutorial, PostgreSQL tutorial, Kubernetes basics,
+TypeScript, React quick start, NumPy beginners, S3 getting started) and removed elsewhere. No
+hours, prices or prerequisite relationships are given, and the prerequisite graph stays empty
+until supported relationships exist.
+
+### Importing and approving (owner only)
+
+There is no admin account in the development database yet. Create your own; the password is
+typed at a hidden prompt and never goes through chat, the command line or a file:
+
+```
+docker compose exec api python -m app.cli create-user --email YOU@example.com --role admin
+```
+
+Then, from the repository root and in your own terminal (the script also asks for your password
+at a hidden prompt, so the audit log records *your* account as the actor):
+
+```
+python docs/resources/import_catalog.py --email YOU@example.com            # dry run, changes nothing
+python docs/resources/import_catalog.py --email YOU@example.com --create   # adds the 17 as PENDING
+python docs/resources/import_catalog.py --email YOU@example.com --approve  # lists them, asks you to type APPROVE
+docker compose exec api python -m app.cli index-corpus                     # makes them findable
+```
+
+Pending resources are never indexed and never shown. Only the 17 listed URLs are touched; the
+script refuses a non-local API address and never changes a rejected or disabled resource.
+The catalog counts as populated only after the database shows 17 approved resources and the
+index shows 17 more documents.

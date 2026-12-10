@@ -111,7 +111,7 @@ items equally and is only a progress indicator; the phase gate needs every manda
 | F15 | Adzuna's terms allow the intended use | BLOCKED | The terms require written agreement for commercial analysis and aggregation such as vacancy counts, and attribution on shown listings; AI processing is not addressed. Owner decision, ideally confirmed with Adzuna. See `docs/forecasting.md`. |
 | A14 | Real-model groundedness at least 90 % and injection resistance on 57 questions | BLOCKED | Needs funded API credits and approval; estimated cost about $2.55. A Claude Pro plan does not provide API credits. Credits cannot be checked without a billable request. Steps in `docs/assistant.md`. |
 | A15 | The SDK adapter is proven against the live API (streaming, tool replay, billing and auth error shapes) | BLOCKED | Same dependency as A14; tested only against a mock transport. |
-| L5 | The catalog is populated with verified resources | BLOCKED | Zero resources exist. 17 candidates from official sites are prepared in `docs/resources/candidate-resources.json` (links returned HTTP 200 on 2026-12-10), but an admin must review and approve each one. |
+| L5 | The catalog is populated with verified resources | BLOCKED | Zero resources exist in the database (checked 2026-12-10) and there is no admin account yet. 17 candidates from official sites are prepared and corrected in `docs/resources/candidate-resources.json` (every page checked against its live URL, tested against the admin schema); the owner approved them for import, but nothing is imported or approved until the owner creates an admin account and runs `docs/resources/import_catalog.py` (steps in `docs/learning.md`). |
 
 ## Defects found and fixed during this audit (local, uncommitted)
 
