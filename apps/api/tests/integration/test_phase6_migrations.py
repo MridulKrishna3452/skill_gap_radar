@@ -66,4 +66,4 @@ async def test_phase_6_migrations_round_trip_and_match_the_models(test_db_url: s
     check = alembic("check")
     assert check.returncode == 0, (check.stdout + check.stderr)[-1200:]
     head = alembic("current")
-    assert "0012" in head.stdout + head.stderr
+    assert "0013" in head.stdout + head.stderr

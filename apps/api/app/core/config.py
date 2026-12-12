@@ -70,6 +70,14 @@ class Settings(BaseSettings):
     # for plain-http local development).
     COOKIE_SECURE: bool = True
     ALLOW_REGISTRATION: bool = True
+
+    # Google sign-in through Firebase Authentication. Empty project id = feature off (404-style
+    # 503 from the endpoint). Verifying ID tokens needs only the project id: Google's public
+    # signing keys are fetched on demand. A service-account file is optional (never in git).
+    FIREBASE_PROJECT_ID: str = ""
+    FIREBASE_CREDENTIALS_FILE: str = ""
+    # A Firebase ID token older than this (since the user actually signed in) is refused.
+    FIREBASE_AUTH_MAX_AGE_SECONDS: int = Field(default=300, ge=30, le=3600)
     LOGIN_MAX_FAILURES: int = Field(default=5, ge=1, le=50)
     LOCKOUT_MINUTES: int = Field(default=15, ge=1, le=1440)
     # Rate limits: "<count>/<seconds>".
@@ -196,6 +204,10 @@ class Settings(BaseSettings):
     @property
     def adzuna_enabled(self) -> bool:
         return bool(self.ADZUNA_APP_ID and self.ADZUNA_APP_KEY.get_secret_value())
+
+    @property
+    def google_auth_enabled(self) -> bool:
+        return bool(self.FIREBASE_PROJECT_ID.strip())
 
     @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", mode="before")
     @classmethod

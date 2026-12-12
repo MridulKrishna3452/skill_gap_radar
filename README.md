@@ -90,7 +90,8 @@ python -m app.cli create-user --email you@example.com --role admin
 ```
 
 Then sign in with `POST /api/v1/auth/login` and send the returned `access_token` as
-`Authorization: Bearer <token>`. Students register with `POST /api/v1/auth/register`.
+`Authorization: Bearer <token>`. Students register with `POST /api/v1/auth/register`, or sign in with Google through Firebase
+([docs/google-auth.md](docs/google-auth.md)).
 Faculty accounts are created by an admin (`POST /api/v1/admin/users`) and assigned to programs.
 Roles, tokens, rate limits and the full access table: [`docs/security.md`](docs/security.md).
 

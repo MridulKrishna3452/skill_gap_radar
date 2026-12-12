@@ -15,9 +15,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.errors import ConflictError, ForbiddenError, InvalidInputError, UnauthorizedError
+from app.core.errors import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    InvalidInputError,
+    UnauthorizedError,
+)
 from app.models import RefreshToken, User
+from app.models.users import UNUSABLE_PASSWORD
 from app.services import audit
+from app.services.auth.firebase import FirebaseIdentity
 from app.services.auth.passwords import (
     check_password_policy,
     hash_password,
@@ -130,6 +138,143 @@ async def login(
         user.password_hash = hash_password(password)
     _, result = await _issue(session, user, settings, now=now)
     return result
+
+
+GOOGLE_UNAVAILABLE = "This account cannot sign in right now"
+
+
+def _usable(user: User, now: datetime) -> bool:
+    return user.is_active and not (user.locked_until is not None and user.locked_until > now)
+
+
+async def _google_reject(
+    session: AsyncSession, reason: str, user: User | None, error: AppError
+) -> AppError:
+    """Record why a verified Google identity was refused and keep the record: the request's
+    transaction rolls back when the error is raised, so it is committed first."""
+    audit.record(
+        session,
+        "auth.google_rejected",
+        actor_id=user.id if user else None,
+        target_type="user",
+        target_id=user.id if user else None,
+        details={"reason": reason},
+    )
+    await session.commit()
+    return error
+
+
+async def google_sign_in(
+    session: AsyncSession,
+    identity: FirebaseIdentity,
+    settings: Settings,
+    *,
+    now: datetime | None = None,
+) -> Session:
+    """Sign in, or sign up, with a verified Google identity.
+
+    Matches on the Firebase uid only. A verified email that belongs to an existing account that
+    is not yet linked is NOT attached automatically: that account's owner must sign in with
+    their password and link Google deliberately (`link_google`). New accounts are always
+    students; the role is never read from the request.
+    """
+    now = now or _now()
+    user = await session.scalar(
+        select(User).where(User.firebase_uid == identity.uid).with_for_update()
+    )
+    if user is not None:
+        if not _usable(user, now):
+            raise await _google_reject(
+                session, "inactive_or_locked", user, UnauthorizedError(GOOGLE_UNAVAILABLE)
+            )
+        user.last_login_at = now
+        audit.record(
+            session, "auth.google_login", actor=user, target_type="user", target_id=user.id
+        )
+        _, result = await _issue(session, user, settings, now=now)
+        return result
+
+    try:
+        email = normalize_email(identity.email)
+    except InvalidInputError:
+        raise UnauthorizedError("Your Google account's email address cannot be used") from None
+    existing = await session.scalar(select(User).where(User.email == email).with_for_update())
+    if existing is not None:
+        if existing.firebase_uid is not None:
+            raise await _google_reject(
+                session,
+                "other_google_identity_linked",
+                existing,
+                ConflictError(
+                    "A different Google account is already linked to this email address",
+                    code="google_identity_mismatch",
+                ),
+            )
+        raise await _google_reject(
+            session,
+            "email_exists_unlinked",
+            existing,
+            ConflictError(
+                "An account with this email already exists. Sign in with your password, then "
+                "link Google from your account settings.",
+                code="account_exists",
+            ),
+        )
+    if not settings.ALLOW_REGISTRATION:
+        raise ForbiddenError("Registration is closed")
+    user = User(
+        email=email,
+        password_hash=UNUSABLE_PASSWORD,
+        role="student",
+        firebase_uid=identity.uid,
+        last_login_at=now,
+    )
+    session.add(user)
+    try:
+        await session.flush()
+    except IntegrityError as exc:  # a concurrent request created the same account
+        await session.rollback()
+        raise ConflictError(
+            "An account with this email already exists", code="account_exists"
+        ) from exc
+    audit.record(session, "auth.google_signup", actor=user, target_type="user", target_id=user.id)
+    _, result = await _issue(session, user, settings, now=now)
+    return result
+
+
+async def link_google(
+    session: AsyncSession, user: User, identity: FirebaseIdentity, *, now: datetime | None = None
+) -> None:
+    """Attach a Google identity to the signed-in user. The caller is authenticated by the
+    application's own session, and the Google email must equal the account's email, so both
+    sides of the link are proven."""
+    now = now or _now()
+    if identity.email != user.email:
+        raise ConflictError(
+            "The Google account's email must match this account's email address",
+            code="google_email_mismatch",
+        )
+    if user.firebase_uid == identity.uid:
+        return
+    if user.firebase_uid is not None:
+        raise ConflictError(
+            "A different Google account is already linked", code="google_already_linked"
+        )
+    other = await session.scalar(select(User.id).where(User.firebase_uid == identity.uid))
+    if other is not None:
+        raise ConflictError(
+            "This Google account is already linked to another account",
+            code="google_identity_in_use",
+        )
+    user.firebase_uid = identity.uid
+    audit.record(session, "auth.google_link", actor=user, target_type="user", target_id=user.id)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise ConflictError(
+            "This Google account is already linked to another account",
+            code="google_identity_in_use",
+        ) from exc
 
 
 async def _revoke_family(session: AsyncSession, family_id: uuid.UUID, now: datetime) -> int:
