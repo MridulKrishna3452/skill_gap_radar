@@ -18,6 +18,7 @@ from typing import Any
 import firebase_admin
 from firebase_admin import auth as fb_auth
 from firebase_admin import credentials
+from google.auth import credentials as google_credentials
 
 from app.core.config import Settings
 from app.core.errors import ServiceUnavailableError, UnauthorizedError
@@ -41,6 +42,19 @@ class FirebaseIdentity:
 IdTokenVerifier = Callable[[str], Awaitable[FirebaseIdentity]]
 
 
+class _VerifyOnlyCredential(credentials.Base):  # type: ignore[misc]
+    """A credential that proves nothing.
+
+    Verifying an ID token only needs Google's *public* signing keys, but the Admin SDK still wants
+    a credential object and otherwise searches for Application Default Credentials (which do not
+    exist in our containers). This one cannot sign or call any Google API, so a missing
+    service-account file never matters and no private key is ever needed here.
+    """
+
+    def get_credential(self) -> google_credentials.Credentials:
+        return google_credentials.AnonymousCredentials()  # type: ignore[no-untyped-call]
+
+
 def _app(settings: Settings) -> firebase_admin.App:
     """The Admin SDK app, created on first use (never at import time) for the configured project."""
     with _lock:
@@ -52,10 +66,10 @@ def _app(settings: Settings) -> firebase_admin.App:
             return existing
         if existing is not None:
             firebase_admin.delete_app(existing)
-        cred = (
+        cred: credentials.Base = (
             credentials.Certificate(settings.FIREBASE_CREDENTIALS_FILE)
             if settings.FIREBASE_CREDENTIALS_FILE
-            else None
+            else _VerifyOnlyCredential()
         )
         return firebase_admin.initialize_app(
             cred, {"projectId": settings.FIREBASE_PROJECT_ID}, name=_APP_NAME
@@ -101,6 +115,9 @@ def verify_id_token_sync(token: str, settings: Settings) -> FirebaseIdentity:
         raise ServiceUnavailableError("Google sign-in is temporarily unavailable") from exc
     except (fb_auth.InvalidIdTokenError, ValueError) as exc:
         raise UnauthorizedError(INVALID) from exc
+    except Exception as exc:  # unexpected SDK/config failure: log the type only, never details
+        logger.error("Unexpected error verifying a Google sign-in: %s", type(exc).__name__)
+        raise ServiceUnavailableError("Google sign-in is temporarily unavailable") from exc
     return _identity_from_claims(claims, settings)
 
 

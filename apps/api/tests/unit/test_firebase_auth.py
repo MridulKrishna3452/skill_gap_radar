@@ -107,4 +107,30 @@ def test_wrong_project_unverified_or_stale_claims_are_refused(
 def test_service_account_file_is_optional() -> None:
     assert settings().FIREBASE_CREDENTIALS_FILE == ""
     assert settings().google_auth_enabled
-    assert not Settings(ENV="test").google_auth_enabled
+    assert not Settings(ENV="test", FIREBASE_PROJECT_ID="").google_auth_enabled
+
+
+def test_real_sdk_rejects_a_garbage_token_with_401_not_a_crash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: the real Admin SDK (not a stub) must not look for default credentials.
+
+    A well-formed but bogus token used to raise DefaultCredentialsError, surfacing as a 500.
+    """
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+    monkeypatch.setattr("google.auth.default", _no_default_credentials)
+    with pytest.raises(UnauthorizedError):
+        firebase.verify_id_token_sync("a" * 40, settings())
+
+
+def _no_default_credentials(*_: Any, **__: Any) -> Any:
+    from google.auth.exceptions import DefaultCredentialsError
+
+    raise DefaultCredentialsError("no ADC in this environment")
+
+
+def test_unexpected_sdk_errors_are_a_generic_503(stub: Any) -> None:
+    stub["result"] = RuntimeError("secret-internal-detail")
+    with pytest.raises(ServiceUnavailableError) as info:
+        verify()
+    assert "secret-internal-detail" not in str(info.value)
