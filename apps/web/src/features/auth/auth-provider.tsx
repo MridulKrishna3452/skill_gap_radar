@@ -8,6 +8,7 @@ type AuthValue = {
   user: User | null;
   ready: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
 };
@@ -66,6 +67,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, []);
 
+  const signInWithGoogle = useCallback(async (idToken: string) => {
+    const token = await apiRequest<{ access_token: string }>("/auth/google", {
+      method: "POST",
+      authenticated: false,
+      body: { id_token: idToken },
+    });
+    setAccessToken(token.access_token);
+    const current = await apiRequest<User>("/me");
+    setUser(current);
+    setReady(true);
+  }, []);
+
   const signOut = useCallback(async () => {
     await apiRequest<void>("/auth/logout", { method: "POST", authenticated: false }).catch(() => undefined);
     setAccessToken(null);
@@ -73,7 +86,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, []);
 
-  const value = useMemo(() => ({ user, ready, signIn, signOut, reload }), [user, ready, signIn, signOut, reload]);
+  const value = useMemo(
+    () => ({ user, ready, signIn, signInWithGoogle, signOut, reload }),
+    [user, ready, signIn, signInWithGoogle, signOut, reload],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

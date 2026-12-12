@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.v1.schemas import ORM, SkillRef
 
@@ -34,6 +34,8 @@ class UserOut(ORM):
     is_active: bool
     created_at: datetime
     last_login_at: datetime | None
+    google_linked: bool = Field(default=False, description="A Google account is linked")
+    has_password: bool = Field(default=True, description="The account can sign in with a password")
 
 
 class PasswordChangeIn(BaseModel):
@@ -41,8 +43,33 @@ class PasswordChangeIn(BaseModel):
     new_password: str = Password
 
 
+class GoogleSignInIn(BaseModel):
+    """A Firebase ID token from a completed Google sign-in. Nothing else is accepted: the user's
+    identity, email and role come from the verified token and the database, not the request."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id_token: str = Field(min_length=20, max_length=8192, json_schema_extra={"format": "password"})
+
+
 class AccountDeleteIn(BaseModel):
-    password: str = Password
+    """Confirm deletion with the password, or with a fresh Google sign-in for accounts that
+    have no password (created through Google)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    password: str | None = Field(
+        default=None, max_length=128, json_schema_extra={"format": "password"}
+    )
+    id_token: str | None = Field(
+        default=None, max_length=8192, json_schema_extra={"format": "password"}
+    )
+
+    @model_validator(mode="after")
+    def _one_confirmation(self) -> "AccountDeleteIn":
+        if self.password is None and self.id_token is None:
+            raise ValueError("Send your password, or a fresh Google sign-in token")
+        return self
 
 
 # ---- profile and skills -------------------------------------------------------------------

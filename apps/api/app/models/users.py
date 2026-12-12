@@ -29,6 +29,7 @@ from app.db.base import Base
 
 USER_ROLES = ("student", "faculty", "admin")
 SKILL_SOURCES = ("self_declared", "resume")
+UNUSABLE_PASSWORD = "!unusable"  # noqa: S105 - marker, not a password: no login can match it
 
 
 class User(Base):
@@ -37,7 +38,11 @@ class User(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # Stored lower-cased and trimmed; uniqueness is therefore case-insensitive.
     email: Mapped[str] = mapped_column(String(320), unique=True)
+    # Accounts created through Google sign-in hold UNUSABLE_PASSWORD: no password verifies
+    # against it, so they can only sign in with Google until the owner sets a password.
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Firebase Authentication uid of the linked Google identity; unique, NULL when not linked.
+    firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
     role: Mapped[str] = mapped_column(String(20), server_default="student")
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     failed_login_count: Mapped[int] = mapped_column(Integer, server_default="0")
@@ -47,6 +52,14 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    @property
+    def google_linked(self) -> bool:
+        return self.firebase_uid is not None
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash != UNUSABLE_PASSWORD
 
     profile: Mapped["StudentProfile | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True

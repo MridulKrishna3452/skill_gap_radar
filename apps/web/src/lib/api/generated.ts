@@ -78,6 +78,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in or sign up with Google (Firebase ID token)
+         * @description Exchanges a Firebase ID token from a completed Google sign-in for the usual access token and refresh cookie. The token is verified server-side (signature, project, verified email, recent sign-in) and only its uid and email are used. New accounts are students. An email that already has a password account is never attached automatically (409 `account_exists`): sign in with the password and link Google instead.
+         */
+        post: operations["google_sign_in_api_v1_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a Google account to the signed-in account
+         * @description Needs the application's own sign-in plus a fresh Google sign-in whose verified email equals this account's email. This is the only way an existing password account gains a Google identity.
+         */
+        post: operations["link_google_api_v1_auth_google_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -162,7 +202,7 @@ export interface paths {
         post?: never;
         /**
          * Delete the current account and its personal data
-         * @description Requires the current password. Removes the account, sessions, profile and skills. Audit entries keep the action but no longer name the account. The last active admin cannot delete their own account.
+         * @description Requires the current password, or a fresh Google sign-in for accounts created through Google. Removes the account, sessions, profile and skills. Audit entries keep the action but no longer name the account. The last active admin cannot delete their own account.
          */
         delete: operations["delete_me_api_v1_me_delete"];
         options?: never;
@@ -1456,13 +1496,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AccountDeleteIn */
+        /**
+         * AccountDeleteIn
+         * @description Confirm deletion with the password, or with a fresh Google sign-in for accounts that
+         *     have no password (created through Google).
+         */
         AccountDeleteIn: {
             /**
              * Password
              * Format: password
              */
-            password: string;
+            password?: string | null;
+            /**
+             * Id Token
+             * Format: password
+             */
+            id_token?: string | null;
         };
         /** AdminUsageOut */
         AdminUsageOut: {
@@ -1523,6 +1572,18 @@ export interface components {
             created_at: string;
             /** Last Login At */
             last_login_at: string | null;
+            /**
+             * Google Linked
+             * @description A Google account is linked
+             * @default false
+             */
+            google_linked: boolean;
+            /**
+             * Has Password
+             * @description The account can sign in with a password
+             * @default true
+             */
+            has_password: boolean;
             /**
              * Program Ids
              * @description Programs a faculty manages
@@ -2676,6 +2737,18 @@ export interface components {
              */
             gap_index: number | null;
         };
+        /**
+         * GoogleSignInIn
+         * @description A Firebase ID token from a completed Google sign-in. Nothing else is accepted: the user's
+         *     identity, email and role come from the verified token and the database, not the request.
+         */
+        GoogleSignInIn: {
+            /**
+             * Id Token
+             * Format: password
+             */
+            id_token: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3036,6 +3109,18 @@ export interface components {
             created_at: string;
             /** Last Login At */
             last_login_at: string | null;
+            /**
+             * Google Linked
+             * @description A Google account is linked
+             * @default false
+             */
+            google_linked: boolean;
+            /**
+             * Has Password
+             * @description The account can sign in with a password
+             * @default true
+             */
+            has_password: boolean;
             profile?: components["schemas"]["ProfileOut"] | null;
         };
         /** MessageIn */
@@ -4561,6 +4646,18 @@ export interface components {
             created_at: string;
             /** Last Login At */
             last_login_at: string | null;
+            /**
+             * Google Linked
+             * @description A Google account is linked
+             * @default false
+             */
+            google_linked: boolean;
+            /**
+             * Has Password
+             * @description The account can sign in with a password
+             * @default true
+             */
+            has_password: boolean;
         };
         /** UserSkillIn */
         UserSkillIn: {
@@ -4771,6 +4868,91 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TokenOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_sign_in_api_v1_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Email belongs to an unlinked password account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Google sign-in is not configured or unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_google_api_v1_auth_google_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email mismatch, or an identity is already linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
