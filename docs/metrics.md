@@ -291,6 +291,20 @@ no semantics). Full-text alone is weak because it requires every query word to m
 | Candidate resources | 17 official-site links, all HTTP 200 on 2026-12-10 (reachability only; none imported or approved) | `docs/resources/candidate-resources.json` |
 | Real-model groundedness / injection resistance / real forecast error | **not measured** | blocked, see `docs/phase6-acceptance.md` |
 
+### Re-verification (2026-12-11)
+
+| Measure | Result | Source |
+|---|---|---|
+| Full backend suite, run 1 and run 2 (sequential) | 589 passed in 529.9 s; 589 passed in 425.9 s | `pytest` with `RUN_INTEGRATION=1` |
+| Ruff / format / mypy | pass / 197 files / 133 source files | 2026-12-11 |
+| Web unit tests, ESLint, `tsc --noEmit` | 50 passed in 9 files; no findings; exit 0 | PowerShell |
+| Browser E2E (`npm run e2e`, mock model) | exit 0; stack torn down cleanly | 2026-12-11 |
+| Dev database | 6 users, all `student`, 0 admins; 0 learning resources; 2,551 RAG documents; 1,888 forecast series, all `insufficient_data`, at most 3 months of history | dev DB, read-only queries |
+| Postings by posted month (recent) | Aug 76, Sep 303, Oct 984, Nov 746 | dev DB |
+| Import script address guards | non-local host refused without `--allow-remote`; `file:` and `ftp:` schemes refused | run locally, no login |
+
+Not re-run on this date: real-model evaluation, resource import and approval (no admin exists), real forecasts.
+
 ## Phases 7-8
 
 No implementation metrics yet. Each phase adds its metrics here as they are verified.

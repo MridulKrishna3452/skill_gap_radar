@@ -1,5 +1,5 @@
 {
-  "_about": "Candidate learning resources. NOT imported, NOT approved. Every link returned HTTP 200 on 2026-12-10; that checks reachability only, not suitability. An admin must review each one (see docs/learning.md). Descriptions are written for this project, not copied.",
+  "_about": "Candidate learning resources, approved for import by the owner on 2026-12-10. NOT yet in the database: an admin must import and approve them (see docs/learning.md and docs/resources/import_catalog.py). Every page was checked against its live URL on 2026-12-10; that confirms the link, title, provider and topic, not long-term suitability. Descriptions state only what the page itself says; difficulty is set only where the page signals an introduction; no hours or prerequisites are given because none are supported by evidence.",
   "resources": [
     {
       "title": "The Python Tutorial",
@@ -7,25 +7,24 @@
       "canonical_url": "https://docs.python.org/3/tutorial/",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "The official walkthrough of the Python language.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The official tutorial for the Python language, from the Python documentation.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "python"
       ],
       "difficulty": "beginner"
     },
     {
-      "title": "Docker Learn: get started",
+      "title": "Docker Learn",
       "provider": "Docker Docs",
       "canonical_url": "https://docs.docker.com/learn/",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Docker's own introductory learning path for containers.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "Guided learning paths, videos and hands-on guides for Docker, from Docker's documentation.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "docker"
-      ],
-      "difficulty": "beginner"
+      ]
     },
     {
       "title": "Pro Git (the book)",
@@ -33,12 +32,11 @@
       "canonical_url": "https://git-scm.com/book/en/v2",
       "resource_type": "book",
       "pricing_status": "free",
-      "description": "The free official book on Git, from basics to internals.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "Pro Git by Scott Chacon and Ben Straub, the book published on the official Git website under a Creative Commons licence (CC BY-NC-SA 3.0).",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "git"
-      ],
-      "difficulty": "beginner"
+      ]
     },
     {
       "title": "PostgreSQL Tutorial",
@@ -46,8 +44,8 @@
       "canonical_url": "https://www.postgresql.org/docs/current/tutorial.html",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Official PostgreSQL tutorial: SQL basics, tables, queries, transactions.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "Part I of the PostgreSQL documentation: a tutorial that gives an introduction to PostgreSQL, relational database concepts and the SQL language.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "postgresql",
         "sql"
@@ -60,8 +58,8 @@
       "canonical_url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Interactive introduction to deploying and scaling applications on Kubernetes.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "A walkthrough of the basics of the Kubernetes cluster orchestration system.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "kubernetes"
       ],
@@ -73,33 +71,33 @@
       "canonical_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
       "resource_type": "documentation",
       "pricing_status": "free",
-      "description": "MDN's guide to the JavaScript language.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The JavaScript Guide shows how to use JavaScript and gives an overview of the language (MDN Web Docs).",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "javascript"
       ]
     },
     {
-      "title": "TypeScript Handbook: The TypeScript Handbook",
+      "title": "The TypeScript Handbook",
       "provider": "Microsoft TypeScript team",
       "canonical_url": "https://www.typescriptlang.org/docs/handbook/intro.html",
       "resource_type": "documentation",
       "pricing_status": "free",
-      "description": "The official handbook introduction to TypeScript.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The official TypeScript Handbook: your first step to learn TypeScript.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "typescript"
       ],
       "difficulty": "beginner"
     },
     {
-      "title": "Learn React",
+      "title": "React Quick Start",
       "provider": "React team (react.dev)",
       "canonical_url": "https://react.dev/learn",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "The official React learning path.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The Quick Start page of the official React documentation (react.dev).",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "react"
       ],
@@ -111,12 +109,11 @@
       "canonical_url": "https://fastapi.tiangolo.com/tutorial/",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Step-by-step official tutorial for building APIs with FastAPI.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The FastAPI tutorial and user guide, from the FastAPI documentation.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "fastapi",
-        "rest-api",
-        "python"
+        "rest-api"
       ]
     },
     {
@@ -125,8 +122,8 @@
       "canonical_url": "https://scikit-learn.org/stable/user_guide.html",
       "resource_type": "documentation",
       "pricing_status": "free",
-      "description": "The official guide to machine-learning algorithms in scikit-learn.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The official scikit-learn user guide.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "scikit-learn",
         "machine-learning"
@@ -138,13 +135,11 @@
       "canonical_url": "https://pandas.pydata.org/docs/user_guide/10min.html",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Short official introduction to pandas data structures.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "10 minutes to pandas, from the pandas user guide.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
-        "pandas",
-        "python"
-      ],
-      "difficulty": "beginner"
+        "pandas"
+      ]
     },
     {
       "title": "NumPy: the absolute basics for beginners",
@@ -152,26 +147,24 @@
       "canonical_url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "Official beginner guide to NumPy arrays.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "NumPy: the absolute basics for beginners, from the NumPy user guide.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
-        "numpy",
-        "python"
+        "numpy"
       ],
       "difficulty": "beginner"
     },
     {
-      "title": "Redis: Get started",
+      "title": "Redis quick starts",
       "provider": "Redis documentation",
       "canonical_url": "https://redis.io/docs/latest/develop/get-started/",
       "resource_type": "documentation",
       "pricing_status": "free",
-      "description": "Official getting-started documentation for Redis.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "Redis quick start guides, from the Redis documentation.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "redis"
-      ],
-      "difficulty": "beginner"
+      ]
     },
     {
       "title": "A Tour of Go",
@@ -179,12 +172,11 @@
       "canonical_url": "https://go.dev/tour/",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "The official interactive introduction to Go.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "A Tour of Go, from the Go project (go.dev).",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "go"
-      ],
-      "difficulty": "beginner"
+      ]
     },
     {
       "title": "The Rust Programming Language",
@@ -192,8 +184,8 @@
       "canonical_url": "https://doc.rust-lang.org/book/",
       "resource_type": "book",
       "pricing_status": "free",
-      "description": "The official book on Rust.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "The Rust Programming Language, the official book from the Rust project.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "rust"
       ]
@@ -204,12 +196,11 @@
       "canonical_url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
       "resource_type": "tutorial",
       "pricing_status": "free",
-      "description": "MDN's learning module on HTML structure.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "MDN's learning module on structuring content with HTML.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "html"
-      ],
-      "difficulty": "beginner"
+      ]
     },
     {
       "title": "Getting started with Amazon S3",
@@ -217,8 +208,8 @@
       "canonical_url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/GetStartedWithS3.html",
       "resource_type": "documentation",
       "pricing_status": "free",
-      "description": "AWS's official getting-started guide for S3.",
-      "provenance": "Official documentation or the project's own tutorial; link returned HTTP 200 on 2026-12-10; candidate, not yet reviewed by an admin",
+      "description": "AWS's guide to getting started with Amazon S3. The guide is free documentation; using Amazon S3 itself may incur AWS charges.",
+      "provenance": "Official documentation or the project's own site. Title, provider and topic checked against the live page on 2026-12-10 (HTTP 200). Candidate approved for import by the owner on 2026-12-10; approval in the catalog is recorded only by the admin review action.",
       "skill_slugs": [
         "aws"
       ],
