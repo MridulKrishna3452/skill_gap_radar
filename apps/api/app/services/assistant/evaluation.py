@@ -137,24 +137,29 @@ async def _ask(
 ) -> tuple[str, dict[str, Any], int, str | None]:
     from app.models import AssistantMessage, AssistantSession
 
-    async with factory() as s:
-        chat = AssistantSession(user_id=user_id)
-        s.add(chat)
-        await s.flush()
-        reply = AssistantMessage(session_id=chat.id, role="assistant", status="streaming")
-        s.add(reply)
-        await s.flush()
-        usage = await budget.reserve(s, user_id, settings)
-        await s.commit()
-        req = ReplyRequest(
-            user_id,
-            chat.id,
-            reply.id,
-            usage.id,
-            question["question"],
-            [],
-            bool(question["personal"]),
-        )
+    try:
+        async with factory() as s:
+            chat = AssistantSession(user_id=user_id)
+            s.add(chat)
+            await s.flush()
+            reply = AssistantMessage(session_id=chat.id, role="assistant", status="streaming")
+            s.add(reply)
+            await s.flush()
+            usage = await budget.reserve(s, user_id, settings)
+            await s.commit()
+            req = ReplyRequest(
+                user_id,
+                chat.id,
+                reply.id,
+                usage.id,
+                question["question"],
+                [],
+                bool(question["personal"]),
+            )
+    except budget.BudgetExceededError:
+        # A refused reservation is an error for this question, never a crash that loses the report
+        # (and never an answer): the run is then marked incomplete.
+        return "", {}, 0, "budget_exceeded"
     recorder = RecordingLLM(llm)
     text: list[str] = []
     done: dict[str, Any] = {}
@@ -204,6 +209,20 @@ async def run_evaluation(
     limit: int | None = None,
 ) -> EvalReport:
     questions = (questions or load_questions())[: limit or None]
+    # The evaluation runs as one throwaway user, so the per-user daily caps that protect real
+    # students would stop a 57-question run part-way (after paying for the first answers). Only
+    # those two caps are lifted, and only for this synthetic user. The global spending cap stays.
+    settings = settings.model_copy(
+        update={
+            "ASSISTANT_USER_DAILY_MESSAGES": max(
+                settings.ASSISTANT_USER_DAILY_MESSAGES, len(questions) + 10
+            ),
+            "ASSISTANT_USER_DAILY_TOKENS": max(
+                settings.ASSISTANT_USER_DAILY_TOKENS,
+                (len(questions) + 10) * settings.ASSISTANT_REQUEST_TOKEN_CAP,
+            ),
+        }
+    )
     async with factory() as s:
         user = User(
             email=f"eval-{uuid.uuid4().hex[:8]}@eval.invalid",

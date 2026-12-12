@@ -135,6 +135,55 @@ Files: `apps/api/app/services/assistant/evaluation.py`, `apps/api/app/cli.py` (p
 `apps/api/tests/integration/test_resource_assistant.py`, new
 `docs/resources/candidate-resources.json`, and the docs listed in `ROADMAP.md`.
 
+## Re-audit and completion attempt (2026-12-12)
+
+Branch `chore/phase-6-completion-audit` (from `main` at `43eccd3`). Everything below was re-measured
+on this date; nothing is carried over from earlier reports.
+
+**Verified state**
+
+| Item | Finding |
+|---|---|
+| Learning-resource catalog | 0 resources in the dev database (`learning_resources`). Not populated. |
+| Candidate file | 17 resources, 17 distinct URLs. All 17 returned HTTP 200 with no redirect (`docs/resources/candidate-resources.json`). All 20 skill slugs they reference exist in the taxonomy. Types: 10 tutorial, 5 documentation, 2 book; all free; difficulty is given for 7 (beginner) and left empty for 10: no difficulty or hours were invented. |
+| Admin account | The dev database now has 1 admin and 6 students. The import script signs in with the admin's own password, so every create and approve is audited under that admin. The password is not available to this work and no credential or role was changed. |
+| Corpus | 2,551 documents (395 curriculum units, 2,151 postings, 5 platform docs) and no learning resources. |
+| Forecast data | 1,888 series, all `insufficient_data` (`history_too_short`). Postings by posted month: Aug 76, Sep 303, Oct 984, Nov 746 (partial). The page already states "N of 18 consecutive months with at least 30 postings", so no diagnostics change was needed. |
+| Assistant configuration | Model `claude-sonnet-5-5`, mock off, a key is configured. Credits cannot be checked without a billable request, so they are unknown. |
+
+**Defect 3, found and fixed: a real-model evaluation would have crashed part-way.** The evaluation
+runs as one throwaway user, and the per-user caps that protect real students (20 messages and
+150,000 tokens a day by default) applied to it. A mock run against the dev database stopped at
+question 21 with an uncaught `BudgetExceededError`. A real run would have paid for about 20 answers
+and then lost the report. The existing tests never saw this because each one raised the caps by hand
+first. Fix (`apps/api/app/services/assistant/evaluation.py`): only the two per-user caps are lifted,
+for the synthetic user only; the global daily spending cap still applies; a refused reservation is
+recorded as `budget_exceeded` for that question (the run is then `incomplete`, never an answer).
+Guarded by `test_the_default_daily_limits_cannot_cut_an_evaluation_short` (stock limits, whole set
+completes) and `test_the_global_spending_cap_still_stops_an_evaluation_without_crashing`. The
+mock run's throwaway user and rows were removed by the harness (0 evaluation users remain).
+
+**Tests actually run on this branch**
+
+| Check | Result |
+|---|---|
+| Full backend suite (`RUN_INTEGRATION=1`) | 591 passed in 549.6 s |
+| Ruff, format, mypy strict | pass; 197 files; 133 source files |
+| Web unit tests | 50 passed in 9 files (the first run failed all 9 files with "failed to find the current suite" and did not reproduce on re-run; cause not established) |
+| ESLint, `tsc --noEmit`, production build | pass |
+| Browser E2E | **not run**: Docker BuildKit failed twice while building the isolated stack ("frontend grpc server closed unexpectedly") before any test started. The last passing E2E is 2026-12-11. |
+| Secret scan | pattern scan of the diff: no findings (Gitleaks is not installed on this machine) |
+
+A first backend run showed 138 setup errors. Cause: the shared `_test` database had been upgraded to
+revision 0013 by another branch, which `main` does not know. The clean run used a fresh, separately
+named test database (`TEST_DATABASE_URL`); no data was dropped.
+
+**Still blocked (unchanged, and why)**
+
+1. **L5, catalog:** needs the admin to run `docs/resources/import_catalog.py` (`--create`, then `--approve`).
+2. **A14 and A15, real-model evaluation:** about $2.55; needs the owner's approval to spend it, and funded credits.
+3. **F12, F13 and F15, real forecasts:** 4 months of history against 18, and Adzuna's terms for commercial analysis are an owner decision.
+
 ## Status of the six mandatory outcomes
 
 1. Engineering implementation: **complete**.
