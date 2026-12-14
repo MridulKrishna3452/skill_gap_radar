@@ -305,6 +305,21 @@ no semantics). Full-text alone is weak because it requires every query word to m
 
 Not re-run on this date: real-model evaluation, resource import and approval (no admin exists), real forecasts.
 
+### Re-verification (2026-12-12)
+
+| Measure | Result | Source |
+|---|---|---|
+| Full backend suite | 591 passed in 549.6 s | `pytest` with `RUN_INTEGRATION=1` on a fresh test database, branch `chore/phase-6-completion-audit` |
+| Ruff / format / mypy | pass / 197 files / 133 source files | 2026-12-12 |
+| Web unit tests, ESLint, `tsc --noEmit`, production build | 50 passed in 9 files; no findings; exit 0; exit 0 | 2026-12-12 |
+| Browser E2E | not run: Docker BuildKit "frontend grpc server closed unexpectedly" on two attempts, before any test | `npm run e2e`, 2026-12-12 |
+| Candidate resources | 17 of 17 URLs HTTP 200, no redirects, 17 distinct, 20 of 20 skill slugs exist | HTTP GET and dev DB, 2026-12-12 |
+| Learning resources in the database | 0 | dev DB, 2026-12-12 |
+| Dev database users | 1 admin, 6 students | dev DB, read-only |
+| Postings by posted month (recent) | Aug 76, Sep 303, Oct 984, Nov 746 (partial); 1,888 series, all `insufficient_data` | dev DB |
+| Evaluation harness defect | a mock run stopped at question 21 under the default per-user caps (20 messages, 150,000 tokens); fixed, 2 regression tests | `eval-assistant` mock run, 2026-12-12 |
+| Real-model groundedness / injection resistance / real forecast error | **not measured** | blocked, see `docs/phase6-acceptance.md` |
+
 ## Phases 7-8
 
 No implementation metrics yet. Each phase adds its metrics here as they are verified.

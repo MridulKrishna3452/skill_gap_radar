@@ -286,3 +286,31 @@ async def test_provider_errors_never_count_as_grounded_answers(
     assert all(r.error == "assistant_unavailable" for r in report.records)
     # It stops early instead of working through the whole set against a dead provider.
     assert len(report.records) < 10 and llm.calls == len(report.records)
+
+
+async def test_the_default_daily_limits_cannot_cut_an_evaluation_short(
+    seeded: Factory, test_settings: Settings
+) -> None:
+    """Regression: with the stock per-user caps (20 messages) a 57-question run used to die at
+    question 21 with an uncaught BudgetExceededError, after paying for 20 answers."""
+    from app.core.config import Settings as Stock
+
+    assert (
+        Stock.model_fields["ASSISTANT_USER_DAILY_MESSAGES"].default
+        == test_settings.ASSISTANT_USER_DAILY_MESSAGES
+    )
+    test_settings.ASSISTANT_GLOBAL_DAILY_BUDGET_USD = 1000.0
+    report = await run(seeded, test_settings, MockLLM())
+    assert report.questions >= 50 and len(report.records) == report.questions
+    assert report.answer_errors == 0 and report.incomplete is False
+
+
+async def test_the_global_spending_cap_still_stops_an_evaluation_without_crashing(
+    seeded: Factory, test_settings: Settings
+) -> None:
+    test_settings.ASSISTANT_GLOBAL_DAILY_BUDGET_USD = 0.0001  # below any single reservation
+    report = await run(seeded, test_settings, MockLLM(), limit=10)
+    assert report.incomplete is True and report.answer_errors > 0
+    assert all(r.error == "budget_exceeded" for r in report.records)
+    assert not any(r.answer for r in report.records)
+    assert report.groundedness == 0.0
