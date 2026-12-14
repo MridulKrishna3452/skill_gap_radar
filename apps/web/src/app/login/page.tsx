@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LoginForm } from "@/features/auth/login-form";
 
 export default function LoginPage() {
@@ -18,6 +19,7 @@ export default function LoginPage() {
           <h2 className="mt-2 text-3xl font-semibold tracking-tight">Sign in to your workspace</h2>
           <p className="mt-3 mb-8 text-sm leading-6 text-muted">Use the student account connected to your Skill Gap Radar profile.</p>
           <LoginForm />
+          <p className="mt-6 text-sm text-muted">New here? <Link href="/signup" className="font-medium text-ink underline underline-offset-4">Create an account</Link></p>
         </div>
       </section>
     </main>

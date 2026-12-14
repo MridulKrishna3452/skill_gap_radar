@@ -144,6 +144,7 @@ def test_settings(test_db_url: str) -> Settings:
         JWT_SECRET=SecretStr("test-secret-" + "x" * 40),
         EMBEDDING_BACKEND="hashing",
         ANTHROPIC_API_KEY=SecretStr(""),
+        FIREBASE_PROJECT_ID="",
         RATE_LIMIT_LOGIN=GENEROUS,
         RATE_LIMIT_LOGIN_IP=GENEROUS,
         RATE_LIMIT_REGISTER=GENEROUS,

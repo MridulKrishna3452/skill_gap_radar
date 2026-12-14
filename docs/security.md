@@ -196,6 +196,21 @@ Errors use the standard shape. A 401 carries `WWW-Authenticate: Bearer`, and a 4
 `Retry-After`. Validation errors never echo the submitted input, so passwords are not
 reflected back.
 
+## Google sign-in (Firebase)
+
+Google sign-in adds an identity provider, not a second auth system: the API verifies a Firebase
+ID token and then issues the existing access token and rotating refresh cookie. Design and the
+account rules are in [google-auth.md](google-auth.md). Security properties:
+
+- Tokens are verified server-side (signature, expiry, project issuer and audience, `google.com`
+  provider, verified email, recent sign-in). The request body is not trusted for identity or role.
+- A verified email never attaches itself to an existing account: an unlinked password account
+  gets 409 and must be linked by its signed-in owner with a matching Google email.
+- New Google accounts are students with an unusable password marker; admin is never granted.
+- Disabled and locked accounts are refused; failures and links are audited without tokens or
+  emails; the endpoint shares the per-IP login rate limit and fails closed if Redis is down.
+- The Firebase token is used once and discarded; no Firebase session is kept in the browser.
+
 ## Known limitations and deferred work
 
 - **Email verification and password reset by email** need an email provider, which the stack

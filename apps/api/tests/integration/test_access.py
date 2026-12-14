@@ -32,6 +32,8 @@ ACCESS: dict[tuple[str, str], str] = {
     # auth
     ("POST", "/api/v1/auth/register"): PUBLIC,
     ("POST", "/api/v1/auth/login"): PUBLIC,
+    ("POST", "/api/v1/auth/google"): PUBLIC,
+    ("POST", "/api/v1/auth/google/link"): USER,
     ("POST", "/api/v1/auth/refresh"): COOKIE,
     ("POST", "/api/v1/auth/logout"): COOKIE,
     ("POST", "/api/v1/auth/logout-all"): USER,

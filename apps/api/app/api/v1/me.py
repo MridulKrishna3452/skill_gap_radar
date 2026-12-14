@@ -21,13 +21,13 @@ from app.api.v1.account_schemas import (
     UserSkillOut,
     UserSkillUpdate,
 )
-from app.api.v1.auth import clear_refresh_cookie
+from app.api.v1.auth import clear_refresh_cookie, get_id_token_verifier
 from app.api.v1.resume_schemas import MatchesOut
 from app.core.config import Settings
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.models import User
 from app.services import profiles
-from app.services.auth import service
+from app.services.auth import firebase, service
 from app.services.auth.passwords import verify_password
 from app.services.matching.service import matches_for_user
 
@@ -42,6 +42,8 @@ def _user_dict(user: User) -> dict[str, Any]:
         "is_active": user.is_active,
         "created_at": user.created_at,
         "last_login_at": user.last_login_at,
+        "google_linked": user.google_linked,
+        "has_password": user.has_password,
     }
 
 
@@ -56,7 +58,8 @@ async def get_me(
     "",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete the current account and its personal data",
-    description="Requires the current password. Removes the account, sessions, profile and "
+    description="Requires the current password, or a fresh Google sign-in for accounts "
+    "created through Google. Removes the account, sessions, profile and "
     "skills. Audit entries keep the action but no longer name the account. The last active "
     "admin cannot delete their own account.",
 )
@@ -65,9 +68,17 @@ async def delete_me(
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
+    verify: firebase.IdTokenVerifier = Depends(get_id_token_verifier),
 ) -> Response:
-    if not verify_password(user.password_hash, body.password):
-        raise ForbiddenError("Password is incorrect")
+    if user.has_password:
+        if body.password is None or not verify_password(user.password_hash, body.password):
+            raise ForbiddenError("Password is incorrect")
+    else:  # created through Google: confirm with a fresh Google sign-in as the same identity
+        if body.id_token is None:
+            raise ForbiddenError("Confirm with Google to delete this account")
+        identity = await verify(body.id_token)
+        if identity.uid != user.firebase_uid:
+            raise ForbiddenError("That Google account does not match this account")
     if user.role == "admin" and await service.active_admin_count(session) <= 1:
         raise ConflictError("The last active admin cannot be deleted")
     await profiles.delete_account(session, user)

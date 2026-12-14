@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, BriefcaseBusiness, FileText, LineChart, LogOut, MessageCircle, Radar } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
+import { LinkGoogle } from "@/features/auth/link-google";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] scroll-mt-20 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
-      <footer className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">Your original resume stays unchanged. Every suggestion waits for your review.</footer>
+      <footer className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">Your original resume stays unchanged. Every suggestion waits for your review.<LinkGoogle /></footer>
     </div>
   );
 }

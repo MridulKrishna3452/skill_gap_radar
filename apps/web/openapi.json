@@ -148,6 +148,92 @@
         }
       }
     },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in or sign up with Google (Firebase ID token)",
+        "description": "Exchanges a Firebase ID token from a completed Google sign-in for the usual access token and refresh cookie. The token is verified server-side (signature, project, verified email, recent sign-in) and only its uid and email are used. New accounts are students. An email that already has a password account is never attached automatically (409 `account_exists`): sign in with the password and link Google instead.",
+        "operationId": "google_sign_in_api_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email belongs to an unlinked password account"
+          },
+          "503": {
+            "description": "Google sign-in is not configured or unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/link": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Link a Google account to the signed-in account",
+        "description": "Needs the application's own sign-in plus a fresh Google sign-in whose verified email equals this account's email. This is the only way an existing password account gains a Google identity.",
+        "operationId": "link_google_api_v1_auth_google_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Email mismatch, or an identity is already linked"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "tags": [
@@ -277,7 +363,7 @@
           "me"
         ],
         "summary": "Delete the current account and its personal data",
-        "description": "Requires the current password. Removes the account, sessions, profile and skills. Audit entries keep the action but no longer name the account. The last active admin cannot delete their own account.",
+        "description": "Requires the current password, or a fresh Google sign-in for accounts created through Google. Removes the account, sessions, profile and skills. Audit entries keep the action but no longer name the account. The last active admin cannot delete their own account.",
         "operationId": "delete_me_api_v1_me_delete",
         "requestBody": {
           "content": {
@@ -5553,18 +5639,36 @@
       "AccountDeleteIn": {
         "properties": {
           "password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
             "format": "password",
             "title": "Password"
+          },
+          "id_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Id Token"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "required": [
-          "password"
-        ],
-        "title": "AccountDeleteIn"
+        "title": "AccountDeleteIn",
+        "description": "Confirm deletion with the password, or with a fresh Google sign-in for accounts that\nhave no password (created through Google)."
       },
       "AdminUsageOut": {
         "properties": {
@@ -5684,6 +5788,18 @@
               }
             ],
             "title": "Last Login At"
+          },
+          "google_linked": {
+            "type": "boolean",
+            "title": "Google Linked",
+            "description": "A Google account is linked",
+            "default": false
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "The account can sign in with a password",
+            "default": true
           },
           "program_ids": {
             "items": {
@@ -8768,6 +8884,24 @@
         ],
         "title": "GapSummaryOut"
       },
+      "GoogleSignInIn": {
+        "properties": {
+          "id_token": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 20,
+            "format": "password",
+            "title": "Id Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id_token"
+        ],
+        "title": "GoogleSignInIn",
+        "description": "A Firebase ID token from a completed Google sign-in. Nothing else is accepted: the user's\nidentity, email and role come from the verified token and the database, not the request."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9808,6 +9942,18 @@
               }
             ],
             "title": "Last Login At"
+          },
+          "google_linked": {
+            "type": "boolean",
+            "title": "Google Linked",
+            "description": "A Google account is linked",
+            "default": false
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "The account can sign in with a password",
+            "default": true
           },
           "profile": {
             "anyOf": [
@@ -14371,6 +14517,18 @@
               }
             ],
             "title": "Last Login At"
+          },
+          "google_linked": {
+            "type": "boolean",
+            "title": "Google Linked",
+            "description": "A Google account is linked",
+            "default": false
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "The account can sign in with a password",
+            "default": true
           }
         },
         "type": "object",

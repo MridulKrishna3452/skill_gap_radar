@@ -17,11 +17,18 @@ from app.api.deps import (
     get_redis,
     rate_limit,
 )
-from app.api.v1.account_schemas import Credentials, PasswordChangeIn, RegisterIn, TokenOut, UserOut
+from app.api.v1.account_schemas import (
+    Credentials,
+    GoogleSignInIn,
+    PasswordChangeIn,
+    RegisterIn,
+    TokenOut,
+    UserOut,
+)
 from app.core.config import Settings
-from app.core.errors import ForbiddenError, UnauthorizedError
+from app.core.errors import ForbiddenError, ServiceUnavailableError, UnauthorizedError
 from app.models import User
-from app.services.auth import ratelimit, service
+from app.services.auth import firebase, ratelimit, service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_COOKIE = "sr_refresh"
@@ -104,6 +111,78 @@ async def login(
     result = await service.login(session, body.email, body.password, settings)
     _set_refresh_cookie(response, result, settings)
     return _token(result)
+
+
+def get_id_token_verifier(
+    settings: Settings = Depends(get_app_settings),
+) -> firebase.IdTokenVerifier:
+    """The Firebase ID-token verifier. A dependency so tests can replace it; the real one needs
+    FIREBASE_PROJECT_ID. Resolved lazily, so endpoints that only sometimes need Google (account
+    deletion) keep working when it is not configured."""
+    if settings.google_auth_enabled:
+        return firebase.make_verifier(settings)
+
+    async def disabled(_: str) -> firebase.FirebaseIdentity:
+        raise ServiceUnavailableError("Google sign-in is not configured", code="google_disabled")
+
+    return disabled
+
+
+@router.post(
+    "/google",
+    response_model=TokenOut,
+    summary="Sign in or sign up with Google (Firebase ID token)",
+    description="Exchanges a Firebase ID token from a completed Google sign-in for the usual "
+    "access token and refresh cookie. The token is verified server-side (signature, project, "
+    "verified email, recent sign-in) and only its uid and email are used. New accounts are "
+    "students. An email that already has a password account is never attached automatically "
+    "(409 `account_exists`): sign in with the password and link Google instead.",
+    dependencies=[Depends(rate_limit("login_ip", "RATE_LIMIT_LOGIN_IP", fail_closed=True))],
+    responses={
+        409: {"description": "Email belongs to an unlinked password account"},
+        503: {"description": "Google sign-in is not configured or unavailable"},
+    },
+)
+async def google_sign_in(
+    body: GoogleSignInIn,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    redis: Any = Depends(get_redis),
+    verify: firebase.IdTokenVerifier = Depends(get_id_token_verifier),
+) -> dict[str, Any]:
+    await ratelimit.hit(
+        redis,
+        "google",
+        ratelimit.client_ip(request, settings),
+        settings.RATE_LIMIT_LOGIN_IP,
+        fail_closed=True,
+    )
+    identity = await verify(body.id_token)
+    result = await service.google_sign_in(session, identity, settings)
+    _set_refresh_cookie(response, result, settings)
+    return _token(result)
+
+
+@router.post(
+    "/google/link",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Link a Google account to the signed-in account",
+    description="Needs the application's own sign-in plus a fresh Google sign-in whose verified "
+    "email equals this account's email. This is the only way an existing password account "
+    "gains a Google identity.",
+    responses={409: {"description": "Email mismatch, or an identity is already linked"}},
+)
+async def link_google(
+    body: GoogleSignInIn,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+    verify: firebase.IdTokenVerifier = Depends(get_id_token_verifier),
+) -> Response:
+    identity = await verify(body.id_token)
+    await service.link_google(session, user, identity)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

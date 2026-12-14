@@ -1,7 +1,7 @@
 import type { components } from "./generated";
 
 export type Role = components["schemas"]["MeOut"]["role"];
-export type User = Pick<components["schemas"]["MeOut"], "id" | "email" | "role" | "is_active">;
+export type User = Pick<components["schemas"]["MeOut"], "id" | "email" | "role" | "is_active" | "google_linked" | "has_password">;
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
 export type Resume = components["schemas"]["ResumeOut"];
 export type Job = components["schemas"]["JobSummary"];

@@ -23,9 +23,16 @@ class AppError(Exception):
     code: str = "bad_request"
 
     def __init__(
-        self, message: str, *, details: Any = None, headers: dict[str, str] | None = None
+        self,
+        message: str,
+        *,
+        details: Any = None,
+        headers: dict[str, str] | None = None,
+        code: str | None = None,
     ) -> None:
         super().__init__(message)
+        if code is not None:  # a more specific machine-readable code than the class default
+            self.code = code
         self.message = message
         self.details = details
         self.headers = headers

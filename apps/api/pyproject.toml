@@ -29,6 +29,7 @@ dependencies = [
     "rapidocr>=3.10,<4",
     "statsmodels>=0.14,<1",
     "scikit-learn>=1.5,<2",
+    "firebase-admin>=7,<8",
 ]
 
 [project.optional-dependencies]
@@ -70,7 +71,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector.*", "statsmodels.*", "sklearn.*"]
+module = ["pgvector.*", "statsmodels.*", "sklearn.*", "firebase_admin.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
